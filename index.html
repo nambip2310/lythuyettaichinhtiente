@@ -669,6 +669,10 @@
       .theory-toc, .nav-grid-card { position: static; }
     }
 
+    /* Tránh công thức KaTeX dài làm tràn ngang màn hình điện thoại và tránh thanh lưu che nút cuối trang */
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 4px 0; }
+    .main-container { padding-bottom: 72px; }
+
     @media (max-width: 720px) {
       .menu-toggle { display: inline-flex; }
       .nav-links { display: none; width: 100%; flex-direction: column; align-items: stretch; padding-top: 10px; }
@@ -676,6 +680,16 @@
       .topbar-inner { flex-wrap: wrap; }
       .chapters-grid, .settings-grid, .checkbox-grid, .weight-grid, .charts-two-col { grid-template-columns: 1fr; }
       .shortcut-hint { display: none; }
+      .save-indicator { right: 10px; bottom: 10px; font-size: 11.5px; padding: 6px 11px; }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .hero-banner { padding: 18px; }
+      .score-hero { padding: 18px; }
+      .score-big { font-size: 34px; }
+      .card { padding: 16px; }
+      .option-btn { padding: 10px 12px; font-size: 14px; }
     }
   </style>
 </head>
@@ -1252,11 +1266,61 @@
         banner.classList.toggle("show", hasActivity && (Date.now() - refTime) > SEVEN_DAYS_MS);
       }
 
+      // Bảo vệ ký hiệu tiền tệ USD (VD: $1.000, $800, $440,10) để KaTeX không hiểu nhầm là dấu mở công thức $...$
+      function isCurrencyDollarAt(str, i) {
+        if (str[i] !== "$" || str[i + 1] === "$" || (i > 0 && str[i - 1] === "$")) return false;
+        const m = str.slice(i + 1).match(/^\d+(?:[.,]\d+)*/);
+        if (!m) return false;
+        const after = str.slice(i + 1 + m[0].length);
+        if (after.length === 0) return true;
+        // Nếu nối trực tiếp bằng chữ cái, toán tử, dấu ngoặc nhọn hoặc dấu đóng $ thì là công thức toán học
+        if (/^[a-zA-Z0-9$\\{^_=+\-*/<>%]/.test(after)) return false;
+        // Nếu theo sau bởi khoảng trắng rồi đến toán tử toán học thì là công thức (VD: $150 + 3000 = 3150$)
+        if (/^\s+[= +\-*/^_\\<>%]/.test(after) && /^\s+[=+\-*/^_\\<>%]/.test(after)) return false;
+        // Còn lại (dấu phẩy, dấu chấm kết thúc câu, ngoặc đơn, hoặc khoảng trắng + chữ tiếng Việt) là ký hiệu tiền tệ USD
+        return true;
+      }
+
+      function protectCurrencyDollars(root) {
+        if (!root || !window.NodeFilter) return;
+        const walker = document.createTreeWalker(root, window.NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.includes("$")) {
+            const p = node.parentElement;
+            if (p && !p.closest(".katex, .katex-ignore, script, style, textarea, code, pre")) nodes.push(node);
+          }
+        }
+        nodes.forEach((textNode) => {
+          const val = textNode.nodeValue;
+          const positions = [];
+          for (let i = 0; i < val.length; i++) {
+            if (isCurrencyDollarAt(val, i)) positions.push(i);
+          }
+          if (!positions.length) return;
+          const frag = document.createDocumentFragment();
+          let lastIdx = 0;
+          positions.forEach((pos) => {
+            if (pos > lastIdx) frag.appendChild(document.createTextNode(val.slice(lastIdx, pos)));
+            const span = document.createElement("span");
+            span.className = "katex-ignore";
+            span.textContent = "$";
+            frag.appendChild(span);
+            lastIdx = pos + 1;
+          });
+          if (lastIdx < val.length) frag.appendChild(document.createTextNode(val.slice(lastIdx)));
+          if (textNode.parentNode) textNode.parentNode.replaceChild(frag, textNode);
+        });
+      }
+
       function renderMathIn(container) {
         try {
           if (typeof window.renderMathInElement === "function" && container) {
+            protectCurrencyDollars(container);
             window.renderMathInElement(container, {
-              delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+              delimiters: [{ left: "$", right: "$", display: true }, { left: "$", right: "$", display: false }],
+              ignoredClasses: ["katex-ignore"],
               throwOnError: false
             });
           }
@@ -1466,23 +1530,21 @@
 
         const quotas = {};
         let assigned = 0;
-        if (totalWeight > 0) {
-          const remainders = [];
-          CHAPTERS.forEach((ch) => {
-            const exact = (weights[ch.id] / totalWeight) * actualTotal;
-            quotas[ch.id] = Math.floor(exact);
-            assigned += quotas[ch.id];
-            remainders.push({ id: ch.id, frac: exact - quotas[ch.id] });
-          });
-          remainders.sort((a, b) => b.frac - a.frac);
-          let idx = 0;
-          while (assigned < actualTotal && idx < remainders.length) {
-            quotas[remainders[idx].id]++;
-            assigned++;
-            idx++;
-          }
-        } else {
-          CHAPTERS.forEach((ch) => { quotas[ch.id] = Math.round((ch.questions.length / totalAvailable) * actualTotal); });
+        const denom = totalWeight > 0 ? totalWeight : totalAvailable;
+        const remainders = [];
+        CHAPTERS.forEach((ch) => {
+          const w = totalWeight > 0 ? weights[ch.id] : ch.questions.length;
+          const exact = (w / denom) * actualTotal;
+          quotas[ch.id] = Math.floor(exact);
+          assigned += quotas[ch.id];
+          remainders.push({ id: ch.id, frac: exact - quotas[ch.id] });
+        });
+        remainders.sort((a, b) => b.frac - a.frac);
+        let rIdx = 0;
+        while (assigned < actualTotal && rIdx < remainders.length) {
+          quotas[remainders[rIdx].id]++;
+          assigned++;
+          rIdx++;
         }
 
         const chosen = [];
@@ -1818,7 +1880,14 @@
                     applyTheme(progress.theme);
                     saveProgressNow(false);
                     checkBackupReminder();
-                    if (progress.activeMockExam && Date.now() < progress.activeMockExam.endTime) startMockTimer();
+                    if (progress.activeMockExam) {
+                      if (Date.now() >= progress.activeMockExam.endTime) {
+                        handleAutoExpireMock();
+                        showToast("Đã nhập JSON và tự chấm bài thi thử quá giờ.");
+                        return;
+                      }
+                      startMockTimer();
+                    }
                     render();
                     showToast("Đã nhập tiến trình từ file JSON thành công.");
                   }
@@ -3164,6 +3233,12 @@
             e.preventDefault(); uiState.fcIndex--; uiState.fcFlipped = false; render();
           }
         }
+      });
+
+      // Đảm bảo render lại công thức KaTeX sau khi script defer hoàn tất tải
+      window.addEventListener("load", () => {
+        const root = document.getElementById("appRoot");
+        if (root) renderMathIn(root);
       });
 
       initStorage();

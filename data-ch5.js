@@ -826,11 +826,11 @@ window.DATA_CH5 = {
       explanation: {
         correctReason: "Tiền lãi coupon mỗi năm $C = 5\\% \\times 1000 = 50$. Chiết khấu ở $i = 8\\%$:\n$$P = \\frac{50}{1{,}08} + \\frac{50}{1{,}08^2} + \\frac{50}{1{,}08^3} + \\frac{1050}{1{,}08^4} \\approx 46{,}30 + 42{,}87 + 39{,}69 + 771{,}78 = \\$900{,}64$$",
         wrongReasons: {
-          "A": "$1000 chỉ xảy ra khi lãi suất thị trường bằng 5% (bằng lãi suất coupon).",
+          "A": "1.000 USD chỉ xảy ra khi lãi suất thị trường bằng 5% (bằng lãi suất coupon).",
           "B": "Sai kết quả tính toán chiết khấu.",
           "D": "Sai kết quả tính toán chiết khấu."
         },
-        tip: "Vì coupon 5% < lợi tức 8% nên chắc chắn P < $1000; bấm tổng chiết khấu 4 kỳ."
+        tip: "Vì coupon 5% < lợi tức 8% nên chắc chắn P < 1.000 USD; bấm tổng chiết khấu 4 kỳ."
       },
       explanationSource: "AI soạn",
       flagCheck: false,
@@ -1656,7 +1656,7 @@ window.DATA_CH5 = {
       correct: ["C"],
       source: "Chương 5 (PDF Ch.7) – Câu 56",
       explanation: {
-        correctReason: "Trái phiếu bán bằng mệnh giá ($1.000) có lãi suất hoàn vốn bằng đúng lãi suất coupon: A có YTM = 5%, B có YTM = 10%, C có YTM = 12%. Riêng D bán cao hơn mệnh giá ($1.100 > $1.000) nên YTM < 12%. Vậy C có YTM cao nhất.",
+        correctReason: "Trái phiếu bán bằng mệnh giá (1.000 USD) có lãi suất hoàn vốn bằng đúng lãi suất coupon: A có YTM = 5%, B có YTM = 10%, C có YTM = 12%. Riêng D bán cao hơn mệnh giá (1.100 USD > 1.000 USD) nên YTM < 12%. Vậy C có YTM cao nhất.",
         wrongReasons: {
           "A": "YTM = 5%.",
           "B": "YTM = 10%.",
@@ -1682,7 +1682,7 @@ window.DATA_CH5 = {
       correct: ["D"],
       source: "Chương 5 (PDF Ch.7) – Câu 57",
       explanation: {
-        correctReason: "Trái phiếu D có coupon 12% và bán thấp hơn mệnh giá ($4.500 < $5.000) nên có YTM > 12%, cao nhất trong 4 phương án.",
+        correctReason: "Trái phiếu D có coupon 12% và bán thấp hơn mệnh giá (4.500 USD < 5.000 USD) nên có YTM > 12%, cao nhất trong 4 phương án.",
         wrongReasons: {
           "A": "Bán bằng mệnh giá nên YTM = 6%.",
           "B": "Bán trên mệnh giá nên YTM < 6%.",

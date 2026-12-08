@@ -1,0 +1,3173 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ôn Tập &amp; Luyện Thi — Lý Thuyết Tài Chính Tiền Tệ</title>
+
+  <!-- CDN KaTeX để hiển thị công thức toán học -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- CDN Chart.js cho biểu đồ tiến độ & thống kê -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Nạp dữ liệu 9 chương bằng thẻ script (chạy trực tiếp không cần server / fetch) -->
+  <script src="data-ch1.js"></script>
+  <script src="data-ch2.js"></script>
+  <script src="data-ch3.js"></script>
+  <script src="data-ch4.js"></script>
+  <script src="data-ch5.js"></script>
+  <script src="data-ch6.js"></script>
+  <script src="data-ch7.js"></script>
+  <script src="data-ch8.js"></script>
+  <script src="data-ch9.js"></script>
+
+  <style>
+    /* =========================================================
+       BIẾN MÀU & CHỦ ĐỀ (NAVY / XANH DƯƠNG NHẠT / ĐIỂM NHẤN VÀNG)
+       ========================================================= */
+    :root {
+      --navy-900: #0c1f3d;
+      --navy-800: #132c54;
+      --navy-700: #1d3f73;
+      --blue-600: #2563eb;
+      --blue-500: #3b82f6;
+      --blue-100: #e8f1fd;
+      --blue-50: #f3f7fe;
+      --gold-500: #eab308;
+      --gold-600: #ca8a04;
+      --gold-100: #fef9c3;
+
+      --bg-page: #f4f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef3fa;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #dbe4f0;
+
+      --success-bg: #ecfdf5;
+      --success-border: #10b981;
+      --success-text: #065f46;
+      --danger-bg: #fef2f2;
+      --danger-border: #ef4444;
+      --danger-text: #991b1b;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 8px rgba(12, 31, 61, 0.06);
+      --shadow-md: 0 8px 24px rgba(12, 31, 61, 0.09);
+      --transition: 0.2s ease;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0b1424;
+      --bg-surface: #122038;
+      --bg-subtle: #192b4a;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #253a5e;
+      --blue-100: #1a3057;
+      --blue-50: #152645;
+      --gold-100: #3a2e0b;
+
+      --success-bg: #082f23;
+      --success-border: #34d399;
+      --success-text: #a7f3d0;
+      --danger-bg: #351015;
+      --danger-border: #f87171;
+      --danger-text: #fecaca;
+      --warn-bg: #332509;
+      --warn-border: #fbbf24;
+      --warn-text: #fde68a;
+
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    button, input, select { font-family: inherit; }
+
+    /* =========================================================
+       HEADER & ĐIỀU HƯỚNG
+       ========================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--navy-900);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(12, 31, 61, 0.2);
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold-500), #f59e0b);
+      color: var(--navy-900);
+      font-weight: 800;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .brand-text span { font-size: 12px; color: #b7ccf0; display: block; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #d6e4fb;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 40px;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+    .nav-btn.active { background: var(--gold-500); color: var(--navy-900); font-weight: 700; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border-radius: var(--radius-sm);
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 11px;
+      cursor: pointer;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background var(--transition);
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .menu-toggle { display: none; }
+
+    /* =========================================================
+       BANNER NHẮC SAO LƯU
+       ========================================================= */
+    .backup-banner {
+      background: var(--warn-bg);
+      border-bottom: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 10px 18px;
+      display: none;
+    }
+
+    .backup-banner.show { display: block; }
+
+    .backup-banner-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    /* =========================================================
+       KHUNG CHÍNH & THÀNH PHẦN DÙNG CHUNG
+       ========================================================= */
+    .main-container {
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 18px 80px;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .section-title { font-size: 22px; font-weight: 800; color: var(--text-primary); }
+    .section-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background var(--transition), border-color var(--transition);
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--navy-800); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--navy-700); }
+    .btn-gold { background: var(--gold-500); color: var(--navy-900); }
+    .btn-gold:hover:not(:disabled) { background: var(--gold-600); color: #ffffff; }
+    .btn-outline { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-color); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn-danger { background: #dc2626; color: #ffffff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-success { background: #059669; color: #ffffff; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--blue-100);
+      color: var(--navy-800);
+    }
+
+    [data-theme="dark"] .badge { color: #bfdbfe; }
+    .badge-gold { background: var(--gold-100); color: var(--warn-text); }
+    .badge-success { background: var(--success-bg); color: var(--success-text); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+
+    /* =========================================================
+       TRANG CHỦ, KPI & DANH SÁCH 9 CHƯƠNG
+       ========================================================= */
+    .hero-banner {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-banner h2 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+    .hero-banner p { color: #cfe0fc; max-width: 640px; font-size: 15px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 26px; font-weight: 800; color: var(--text-primary); }
+    .kpi-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+    .chart-box { position: relative; height: 250px; margin-top: 10px; }
+
+    .charts-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .chapters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .chapter-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+      cursor: pointer;
+    }
+
+    .chapter-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--blue-500); }
+    .chapter-card.is-empty { opacity: 0.78; }
+    .chapter-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .chapter-num { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--blue-600); }
+    [data-theme="dark"] .chapter-num { color: #60a5fa; }
+    .chapter-name { font-size: 16px; font-weight: 700; margin-top: 6px; color: var(--text-primary); }
+    .chapter-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+
+    .progress-bar { width: 100%; height: 8px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue-500), var(--gold-500)); border-radius: 999px; transition: width 0.3s ease; }
+
+    /* =========================================================
+       CHI TIẾT CHƯƠNG, LÝ THUYẾT, FLASHCARD, TRẮC NGHIỆM
+       ========================================================= */
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      background: var(--bg-surface);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .mode-tab {
+      flex: 1;
+      min-width: 140px;
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .mode-tab.active { background: var(--navy-800); color: #ffffff; }
+
+    .theory-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .theory-toc { position: sticky; top: 78px; }
+
+    .toc-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .toc-item:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .theory-section { margin-bottom: 18px; transition: box-shadow 0.3s ease, border-color 0.3s ease; }
+    .theory-section.search-highlight { border-color: var(--gold-500); box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.35); }
+
+    .theory-block {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border-left: 4px solid var(--blue-500);
+    }
+
+    .theory-block.type-formula { border-left-color: var(--gold-500); background: var(--warn-bg); }
+    .theory-block-label { font-size: 13px; font-weight: 700; color: var(--navy-700); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+    [data-theme="dark"] .theory-block-label { color: #93c5fd; }
+    .theory-block ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+    .theory-table-wrap { overflow-x: auto; margin-top: 8px; }
+    .theory-table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-surface); border-radius: 8px; overflow: hidden; }
+    .theory-table th, .theory-table td { border: 1px solid var(--border-color); padding: 9px 12px; text-align: left; vertical-align: top; }
+    .theory-table th { background: var(--navy-800); color: #ffffff; font-weight: 600; }
+
+    .keyword-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    .flashcard-wrap { max-width: 680px; margin: 0 auto; }
+    .flashcard-scene { perspective: 1100px; margin: 16px 0; }
+    .flashcard-inner { position: relative; width: 100%; min-height: 270px; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); transform-style: preserve-3d; cursor: pointer; }
+    .flashcard-inner.flipped { transform: rotateY(180deg); }
+    .flashcard-face { position: absolute; inset: 0; backface-visibility: hidden; background: var(--bg-surface); border: 2px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 26px; display: flex; flex-direction: column; justify-content: space-between; }
+    .flashcard-back { transform: rotateY(180deg); border-color: var(--gold-500); background: var(--blue-50); }
+    .flashcard-content { font-size: 18px; font-weight: 600; text-align: center; margin: auto 0; line-height: 1.6; }
+    .flashcard-back .flashcard-content { font-size: 16px; font-weight: 500; }
+    .flashcard-controls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+    .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { min-height: 38px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; transition: all var(--transition); }
+    .pill.active { background: var(--navy-800); color: #ffffff; border-color: var(--navy-800); }
+
+    .quiz-card { max-width: 860px; margin: 0 auto; }
+    .question-text { font-size: 18px; font-weight: 700; margin: 14px 0 18px; line-height: 1.55; }
+    .options-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      min-height: 52px;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .option-btn:hover:not(:disabled) { border-color: var(--blue-500); background: var(--blue-50); }
+    .option-key { width: 28px; height: 28px; border-radius: 8px; background: var(--bg-subtle); color: var(--navy-800); font-weight: 700; font-size: 13px; display: grid; place-items: center; flex-shrink: 0; }
+    [data-theme="dark"] .option-key { color: #e2e8f0; }
+    .option-btn.selected { border-color: var(--blue-600); background: var(--blue-100); }
+    .option-btn.selected .option-key { background: var(--blue-600); color: #ffffff; }
+    .option-btn.is-correct { border-color: var(--success-border); background: var(--success-bg); color: var(--success-text); }
+    .option-btn.is-correct .option-key { background: var(--success-border); color: #ffffff; }
+    .option-btn.is-wrong { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-text); }
+    .option-btn.is-wrong .option-key { background: var(--danger-border); color: #ffffff; }
+
+    .explanation-box { margin-top: 18px; padding: 18px; border-radius: var(--radius-md); background: var(--bg-subtle); border: 1px solid var(--border-color); }
+    .exp-block { margin-top: 10px; font-size: 14px; }
+    .exp-wrong-list { margin-top: 6px; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+    .exp-tip { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); font-size: 13.5px; }
+    .quiz-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .shortcut-hint { font-size: 12px; color: var(--text-muted); margin-top: 10px; text-align: center; }
+
+    /* =========================================================
+       THI THỬ, SỔ LỖI SAI, GỢI Ý & TÌM KIẾM NHANH
+       ========================================================= */
+    .exam-sticky-bar {
+      position: sticky;
+      top: 66px;
+      z-index: 30;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .timer-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--navy-900); color: #ffffff; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .timer-pill.warn { background: #d97706; }
+    .timer-pill.danger { background: #dc2626; }
+
+    .exam-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; align-items: start; }
+    .nav-grid-card { position: sticky; top: 142px; }
+    .q-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+
+    .q-cell {
+      position: relative;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .q-cell:hover { border-color: var(--blue-500); }
+    .q-cell.answered { background: var(--navy-800); color: #ffffff; border-color: var(--navy-800); }
+    .q-cell.current { box-shadow: 0 0 0 3px var(--gold-500); }
+    .q-cell.flagged::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold-500); }
+
+    .legend-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+    .score-hero { background: linear-gradient(135deg, var(--navy-900), var(--navy-700)); color: #ffffff; border-radius: var(--radius-lg); padding: 24px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+    .score-big { font-size: 44px; font-weight: 800; color: var(--gold-500); line-height: 1.1; }
+    .review-item { margin-bottom: 16px; }
+
+    .form-input { min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 14px; }
+    .checkbox-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-subtle); font-size: 13.5px; cursor: pointer; }
+    .weight-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    .weight-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); font-size: 13px; }
+    .weight-row input { width: 66px; text-align: center; }
+
+    /* Gợi ý chương yếu & Sổ lỗi sai */
+    .weak-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .weak-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border-left: 4px solid var(--gold-500);
+      flex-wrap: wrap;
+    }
+
+    .mistake-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    /* Modal tìm kiếm nhanh */
+    .search-modal-box {
+      max-width: 720px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .search-results-list {
+      overflow-y: auto;
+      max-height: 52vh;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .search-result-item {
+      text-align: left;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .search-result-item:hover {
+      border-color: var(--blue-500);
+      background: var(--blue-50);
+    }
+
+    /* =========================================================
+       CHỈ BÁO LƯU, TOAST & MODAL
+       ========================================================= */
+    .save-indicator {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 45;
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .save-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .save-dot.warn { background: #f59e0b; }
+
+    .toast-container { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { background: var(--navy-800); color: #ffffff; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13.5px; box-shadow: var(--shadow-md); pointer-events: auto; }
+    .toast.error { background: #b91c1c; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(12, 31, 61, 0.62); z-index: 70; display: none; align-items: center; justify-content: center; padding: 18px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); max-width: 480px; width: 100%; padding: 22px; box-shadow: var(--shadow-md); }
+    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+    .modal-body { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 18px; white-space: pre-line; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    .placeholder-box { text-align: center; padding: 46px 20px; }
+    .placeholder-icon { font-size: 40px; margin-bottom: 10px; }
+    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .status-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color); font-size: 14px; gap: 10px; }
+
+    @media (max-width: 980px) {
+      .kpi-grid, .charts-two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chapters-grid, .checkbox-grid, .weight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .theory-layout, .exam-layout { grid-template-columns: 1fr; }
+      .theory-toc, .nav-grid-card { position: static; }
+    }
+
+    @media (max-width: 720px) {
+      .menu-toggle { display: inline-flex; }
+      .nav-links { display: none; width: 100%; flex-direction: column; align-items: stretch; padding-top: 10px; }
+      .nav-links.open { display: flex; }
+      .topbar-inner { flex-wrap: wrap; }
+      .chapters-grid, .settings-grid, .checkbox-grid, .weight-grid, .charts-two-col { grid-template-columns: 1fr; }
+      .shortcut-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- THANH ĐIỀU HƯỚNG CHÍNH -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHomeBtn">
+        <div class="brand-badge">TC</div>
+        <div class="brand-text">
+          <h1>Lý Thuyết Tài Chính Tiền Tệ</h1>
+          <span>Ôn tập &amp; Luyện thi chuẩn 9 chương</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="quickSearchBtn" title="Tìm kiếm nhanh (phím /)">🔍 Tìm nhanh</button>
+        <button class="icon-btn" id="themeToggleBtn" title="Chuyển chế độ Sáng / Tối">🌙 Tối</button>
+        <button class="icon-btn menu-toggle" id="menuToggleBtn" aria-label="Mở menu">☰ Menu</button>
+      </div>
+
+      <nav class="nav-links" id="mainNav">
+        <button class="nav-btn active" data-view="home">Trang chủ</button>
+        <button class="nav-btn" data-view="chapters">Ôn theo chương</button>
+        <button class="nav-btn" data-view="mock">Thi thử</button>
+        <button class="nav-btn" data-view="mistakes">Sổ lỗi sai</button>
+        <button class="nav-btn" data-view="stats">Thống kê</button>
+        <button class="nav-btn" data-view="settings">Cài đặt</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- BANNER NHẮC SAO LƯU SAU 7 NGÀY -->
+  <div class="backup-banner" id="backupBanner">
+    <div class="backup-banner-inner">
+      <span>⚠️ Đã hơn 7 ngày bạn chưa xuất bản sao lưu tiến trình học tập. Nên tải file JSON để tránh mất dữ liệu khi dọn trình duyệt.</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-gold btn-sm" id="bannerExportBtn">Xuất JSON ngay</button>
+        <button class="btn btn-outline btn-sm" id="bannerDismissBtn">Để sau</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="main-container" id="appRoot"></main>
+
+  <!-- CHỈ BÁO ĐÃ LƯU Ở GÓC MÀN HÌNH -->
+  <div class="save-indicator" id="saveIndicator" role="status" aria-live="polite">
+    <span class="save-dot" id="saveDot"></span>
+    <span id="saveText">Đang khởi tạo...</span>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL XÁC NHẬN TỰ DỰNG -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title" id="modalTitle">Xác nhận</div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- MODAL TÌM KIẾM NHANH (KHÔNG PHÂN BIỆT HOA THƯỜNG / DẤU) -->
+  <div class="modal-backdrop" id="searchModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box search-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <div class="modal-title" style="margin:0;">🔍 Tìm kiếm nhanh lý thuyết &amp; câu hỏi</div>
+        <button class="btn btn-outline btn-sm" id="closeSearchModalBtn">Đóng (Esc)</button>
+      </div>
+      <input type="text" id="quickSearchInput" class="form-input" style="width:100%;" placeholder="Nhập từ khóa (VD: ban vi vang, M1, gresham, thanh khoan)..." />
+      <div class="filter-pills" style="margin-top:10px;" id="searchScopePills">
+        <button class="pill active" data-search-scope="all">Tất cả</button>
+        <button class="pill" data-search-scope="theory">📖 Lý thuyết</button>
+        <button class="pill" data-search-scope="question">✏️ Câu hỏi</button>
+        <button class="pill" data-search-scope="flashcard">🃏 Flashcard</button>
+      </div>
+      <div class="search-results-list" id="quickSearchResults"></div>
+    </div>
+  </div>
+
+  <!-- INPUT ẨN ĐỂ NHẬP FILE JSON -->
+  <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================
+         1. CẤU HÌNH HẰNG SỐ & DANH MỤC 9 CHƯƠNG CHUẨN
+         ========================================================= */
+      const SCHEMA_VERSION = 1;
+      const LS_KEY = "lttctt_progress_v1";
+      const IDB_NAME = "LTTCTT_STUDY_DB";
+      const IDB_STORE = "progress_store";
+      const IDB_RECORD_KEY = "main_progress";
+      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+      const MOCK_DEFAULT_QUESTIONS = 40;
+      const MOCK_DEFAULT_MINUTES = 60;
+
+      const STANDARD_CHAPTERS = [
+        { id: 1, name: "Tổng quan tài chính tiền tệ" },
+        { id: 2, name: "Hệ thống tài chính" },
+        { id: 3, name: "Ngân sách nhà nước" },
+        { id: 4, name: "Tài chính doanh nghiệp" },
+        { id: 5, name: "Tín dụng và lãi suất" },
+        { id: 6, name: "Thị trường tài chính" },
+        { id: 7, name: "Ngân hàng thương mại" },
+        { id: 8, name: "Ngân hàng trung ương và chính sách tiền tệ" },
+        { id: 9, name: "Lạm phát" }
+      ];
+
+      const CHAPTERS = STANDARD_CHAPTERS.map((meta) => {
+        const raw = window["DATA_CH" + meta.id];
+        if (raw && typeof raw === "object") {
+          return {
+            id: meta.id,
+            name: raw.name || meta.name,
+            note: raw.note || "",
+            keywords: Array.isArray(raw.keywords) ? raw.keywords : [],
+            theory: Array.isArray(raw.theory) ? raw.theory : [],
+            flashcards: Array.isArray(raw.flashcards) ? raw.flashcards : [],
+            questions: Array.isArray(raw.questions) ? raw.questions : []
+          };
+        }
+        return { id: meta.id, name: meta.name, note: "Chưa nạp dữ liệu cho chương này.", keywords: [], theory: [], flashcards: [], questions: [] };
+      });
+
+      const QUESTION_MAP = {};
+      CHAPTERS.forEach((ch) => {
+        ch.questions.forEach((q) => { QUESTION_MAP[q.id] = q; });
+      });
+
+      /* =========================================================
+         2. TRẠNG THÁI & LƯU TRỮ KÉP (localStorage + IndexedDB)
+         ========================================================= */
+      function createDefaultProgress() {
+        return {
+          schemaVersion: SCHEMA_VERSION,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          lastExportedAt: null,
+          theme: "light",
+          answers: {},
+          bookmarks: {},
+          flashcards: {},
+          readTheory: {},
+          mockWeights: null,
+          activeMockExam: null,
+          mockHistory: [],
+          // Giai đoạn 4: Sổ lỗi sai kèm consecutiveCorrect & nhật ký học theo ngày
+          mistakeBook: {},        // { [qId]: { count, consecutiveCorrect, lastWrongAt, chapter } }
+          dailyActivity: {},      // { "YYYY-MM-DD": { questions: 0, flashcards: 0, exams: 0 } }
+          activeFreePractice: null
+        };
+      }
+
+      let progress = createDefaultProgress();
+      let storageStatus = {
+        localStorageOk: true,
+        indexedDbOk: true,
+        persisted: false,
+        lastSyncSource: "mới tạo",
+        lastError: "",
+        quotaText: "Đang kiểm tra..."
+      };
+
+      const uiState = {
+        view: "home",
+        activeChapterId: 1,
+        chapterMode: "theory",
+        quizFilter: "all",
+        quizIndex: 0,
+        multiSelection: [],
+        fcFilter: "all",
+        fcIndex: 0,
+        fcFlipped: false,
+        fcOrder: null,
+        bannerDismissed: false,
+        charts: [],
+        // Giai đoạn 3
+        mockTab: "exam",
+        reviewAttemptId: null,
+        reviewFilter: "all",
+        freeConfigCount: 20,
+        freeConfigChapters: CHAPTERS.filter((c) => c.questions.length > 0).map((c) => c.id),
+        freeMultiSelection: [],
+        timerInterval: null,
+        // Giai đoạn 4: Sổ lỗi sai & Tìm kiếm nhanh
+        mistakeChapterFilter: "all", // "all" | "1".."9"
+        mistakeTypeFilter: "all",    // "all" | "wrong" | "bookmarked" | "ready"
+        mistakeDrill: null,          // { qIds: [...], index: 0, answered: { [idx]: { selected, isCorrect } }, multiSel: [] }
+        searchScope: "all",
+        pendingScrollTheoryId: null
+      };
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
+      }
+
+      function logDailyActivity(field, delta) {
+        const key = getTodayKey();
+        if (!progress.dailyActivity[key]) {
+          progress.dailyActivity[key] = { questions: 0, flashcards: 0, exams: 0 };
+        }
+        progress.dailyActivity[key][field] = (progress.dailyActivity[key][field] || 0) + (delta || 1);
+      }
+
+      // Chuỗi ngày học liên tiếp (tính từ hôm nay hoặc hôm qua ngược về trước)
+      function computeStudyStreak() {
+        const activeDays = Object.keys(progress.dailyActivity).filter((k) => {
+          const d = progress.dailyActivity[k];
+          return d && ((d.questions || 0) + (d.flashcards || 0) + (d.exams || 0) > 0);
+        });
+        if (!activeDays.length) return { current: 0, best: 0, todayQuestions: 0 };
+
+        const daySet = new Set(activeDays);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const toKey = (dt) => {
+          return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+        };
+
+        let current = 0;
+        const cursor = new Date(today);
+        if (!daySet.has(toKey(cursor))) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        while (daySet.has(toKey(cursor))) {
+          current++;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+
+        // Tính kỷ lục cao nhất
+        const sorted = activeDays.slice().sort();
+        let best = 0, run = 0, prevMs = null;
+        sorted.forEach((k) => {
+          const ms = new Date(k + "T00:00:00").getTime();
+          if (prevMs !== null && Math.round((ms - prevMs) / 86400000) === 1) run++;
+          else run = 1;
+          if (run > best) best = run;
+          prevMs = ms;
+        });
+
+        const todayRec = progress.dailyActivity[getTodayKey()];
+        return { current, best, todayQuestions: todayRec ? (todayRec.questions || 0) : 0 };
+      }
+
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          try {
+            if (!window.indexedDB) { reject(new Error("Trình duyệt không hỗ trợ IndexedDB")); return; }
+            const req = window.indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error("Lỗi mở IndexedDB"));
+          } catch (err) { reject(err); }
+        });
+      }
+
+      function readIDB() {
+        return openIDB().then((db) => new Promise((resolve, reject) => {
+          try {
+            const tx = db.transaction(IDB_STORE, "readonly");
+            const req = tx.objectStore(IDB_STORE).get(IDB_RECORD_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          } catch (err) { reject(err); }
+        }));
+      }
+
+      function writeIDB(data) {
+        return openIDB().then((db) => new Promise((resolve, reject) => {
+          try {
+            const tx = db.transaction(IDB_STORE, "readwrite");
+            const req = tx.objectStore(IDB_STORE).put(data, IDB_RECORD_KEY);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(req.error);
+          } catch (err) { reject(err); }
+        }));
+      }
+
+      function readLocalStorage() {
+        try {
+          const raw = window.localStorage.getItem(LS_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return validateProgressObject(parsed) ? parsed : null;
+        } catch (err) {
+          storageStatus.localStorageOk = false;
+          storageStatus.lastError = "Lỗi đọc localStorage: " + err.message;
+          return null;
+        }
+      }
+
+      function writeLocalStorage(data) {
+        try {
+          window.localStorage.setItem(LS_KEY, JSON.stringify(data));
+          storageStatus.localStorageOk = true;
+          return true;
+        } catch (err) {
+          storageStatus.localStorageOk = false;
+          storageStatus.lastError = "Lỗi ghi localStorage: " + err.message;
+          return false;
+        }
+      }
+
+      function validateProgressObject(obj) {
+        if (!obj || typeof obj !== "object") return false;
+        if (typeof obj.schemaVersion !== "number") return false;
+        if (typeof obj.answers !== "object" || obj.answers === null) return false;
+        if (typeof obj.bookmarks !== "object" || obj.bookmarks === null) return false;
+        if (typeof obj.flashcards !== "object" || obj.flashcards === null) return false;
+        return true;
+      }
+
+      function normalizeProgress(obj) {
+        const base = createDefaultProgress();
+        const rawMistakes = obj.mistakeBook && typeof obj.mistakeBook === "object" ? obj.mistakeBook : {};
+        const normalizedMistakes = {};
+        Object.entries(rawMistakes).forEach(([qId, rec]) => {
+          if (rec && typeof rec === "object") {
+            normalizedMistakes[qId] = {
+              count: Number(rec.count) || 1,
+              consecutiveCorrect: Number(rec.consecutiveCorrect) || 0,
+              lastWrongAt: Number(rec.lastWrongAt) || Date.now(),
+              chapter: Number(rec.chapter) || (QUESTION_MAP[qId] ? QUESTION_MAP[qId].chapter : 1)
+            };
+          }
+        });
+
+        return {
+          schemaVersion: SCHEMA_VERSION,
+          createdAt: typeof obj.createdAt === "number" ? obj.createdAt : base.createdAt,
+          updatedAt: typeof obj.updatedAt === "number" ? obj.updatedAt : Date.now(),
+          lastExportedAt: typeof obj.lastExportedAt === "number" ? obj.lastExportedAt : null,
+          theme: obj.theme === "dark" ? "dark" : "light",
+          answers: obj.answers && typeof obj.answers === "object" ? obj.answers : {},
+          bookmarks: obj.bookmarks && typeof obj.bookmarks === "object" ? obj.bookmarks : {},
+          flashcards: obj.flashcards && typeof obj.flashcards === "object" ? obj.flashcards : {},
+          readTheory: obj.readTheory && typeof obj.readTheory === "object" ? obj.readTheory : {},
+          mockWeights: obj.mockWeights && typeof obj.mockWeights === "object" ? obj.mockWeights : null,
+          activeMockExam: obj.activeMockExam && typeof obj.activeMockExam === "object" ? obj.activeMockExam : null,
+          mockHistory: Array.isArray(obj.mockHistory) ? obj.mockHistory : [],
+          mistakeBook: normalizedMistakes,
+          dailyActivity: obj.dailyActivity && typeof obj.dailyActivity === "object" ? obj.dailyActivity : {},
+          activeFreePractice: obj.activeFreePractice && typeof obj.activeFreePractice === "object" ? obj.activeFreePractice : null
+        };
+      }
+
+      async function refreshStorageEstimate() {
+        try {
+          if (navigator.storage && typeof navigator.storage.estimate === "function") {
+            const est = await navigator.storage.estimate();
+            const usedKB = ((est.usage || 0) / 1024).toFixed(1);
+            const quotaMB = ((est.quota || 0) / (1024 * 1024)).toFixed(0);
+            storageStatus.quotaText = usedKB + " KB đã dùng / " + quotaMB + " MB hạn mức";
+          } else {
+            storageStatus.quotaText = "Trình duyệt không cung cấp ước tính hạn mức";
+          }
+        } catch (err) {
+          storageStatus.quotaText = "Không đọc được hạn mức";
+        }
+      }
+
+      function getLocalStorageSizeKB() {
+        try {
+          const raw = window.localStorage.getItem(LS_KEY) || "";
+          return ((raw.length * 2) / 1024).toFixed(2) + " KB";
+        } catch (err) {
+          return "Không rõ";
+        }
+      }
+
+      function formatTimeHHMM(ts) {
+        const d = new Date(ts);
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function formatDurationMMSS(totalSec) {
+        const sec = Math.max(0, Math.floor(totalSec));
+        return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+      }
+
+      function formatDurationVietnamese(totalSec) {
+        const sec = Math.max(0, Math.floor(totalSec));
+        return Math.floor(sec / 60) + " phút " + (sec % 60) + " giây";
+      }
+
+      function updateSaveIndicator(isWarning, customMsg) {
+        const dot = document.getElementById("saveDot");
+        const text = document.getElementById("saveText");
+        if (!dot || !text) return;
+        dot.classList.toggle("warn", Boolean(isWarning));
+        text.textContent = customMsg || ("Đã lưu lúc " + formatTimeHHMM(progress.updatedAt));
+      }
+
+      function saveProgressNow(silent) {
+        progress.updatedAt = Date.now();
+        const lsOk = writeLocalStorage(progress);
+        writeIDB(progress)
+          .then(() => {
+            storageStatus.indexedDbOk = true;
+            if (!lsOk) {
+              updateSaveIndicator(true, "Đã lưu IndexedDB lúc " + formatTimeHHMM(progress.updatedAt));
+              if (!silent) showToast("Cảnh báo: localStorage lỗi, đã sao lưu vào IndexedDB.", true);
+            } else {
+              updateSaveIndicator(false);
+            }
+          })
+          .catch((err) => {
+            storageStatus.indexedDbOk = false;
+            storageStatus.lastError = "Lỗi ghi IndexedDB: " + (err ? err.message : "");
+            if (lsOk) {
+              updateSaveIndicator(true, "Đã lưu localStorage lúc " + formatTimeHHMM(progress.updatedAt));
+            } else {
+              updateSaveIndicator(true, "Chưa thể lưu vào trình duyệt!");
+              if (!silent) showToast("Cảnh báo: Không thể lưu vào trình duyệt. Hãy xuất JSON!", true);
+            }
+          });
+      }
+
+      async function initStorage() {
+        try {
+          if (navigator.storage && typeof navigator.storage.persist === "function") {
+            storageStatus.persisted = await navigator.storage.persist();
+          }
+        } catch (err) { storageStatus.persisted = false; }
+
+        await refreshStorageEstimate();
+
+        const lsData = readLocalStorage();
+        let idbData = null;
+        try {
+          const rawIdb = await readIDB();
+          if (validateProgressObject(rawIdb)) idbData = rawIdb;
+        } catch (err) {
+          storageStatus.indexedDbOk = false;
+          storageStatus.lastError = "Lỗi đọc IndexedDB: " + (err ? err.message : "");
+        }
+
+        if (lsData && idbData) {
+          if ((idbData.updatedAt || 0) > (lsData.updatedAt || 0)) {
+            progress = normalizeProgress(idbData);
+            storageStatus.lastSyncSource = "IndexedDB (mới hơn, đã đồng bộ sang localStorage)";
+            writeLocalStorage(progress);
+          } else {
+            progress = normalizeProgress(lsData);
+            storageStatus.lastSyncSource = "localStorage (đã đồng bộ với IndexedDB)";
+            if ((lsData.updatedAt || 0) > (idbData.updatedAt || 0)) writeIDB(progress).catch(() => {});
+          }
+        } else if (lsData && !idbData) {
+          progress = normalizeProgress(lsData);
+          storageStatus.lastSyncSource = "localStorage (đã tự khôi phục sang IndexedDB)";
+          writeIDB(progress).catch(() => {});
+        } else if (!lsData && idbData) {
+          progress = normalizeProgress(idbData);
+          storageStatus.lastSyncSource = "IndexedDB (đã tự khôi phục sang localStorage)";
+          writeLocalStorage(progress);
+          showToast("Đã tự động khôi phục tiến trình học từ bản sao lưu IndexedDB.");
+        } else {
+          progress = createDefaultProgress();
+          storageStatus.lastSyncSource = "Khởi tạo mới";
+          saveProgressNow(true);
+        }
+
+        applyTheme(progress.theme);
+        updateSaveIndicator(false);
+        checkBackupReminder();
+
+        if (progress.activeMockExam) {
+          if (Date.now() >= progress.activeMockExam.endTime) {
+            const attempt = submitMockExam(true, true);
+            uiState.view = "mock";
+            uiState.mockTab = "history";
+            uiState.reviewAttemptId = attempt.id;
+            render();
+            openModal({
+              title: "Bài thi thử đã quá giờ — Tự động chấm điểm",
+              body: "Bài thi thử đang làm dở đã hết giờ khi bạn đóng trang. Hệ thống đã tự động chấm điểm: " + attempt.score10 + "/10 (" + attempt.correctCount + "/" + attempt.totalQuestions + " câu đúng).",
+              actions: [{ label: "Xem chi tiết bài làm", className: "btn-primary" }]
+            });
+            return;
+          } else {
+            startMockTimer();
+          }
+        }
+
+        render();
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") saveProgressNow(true);
+        else if (progress.activeMockExam && Date.now() >= progress.activeMockExam.endTime) handleAutoExpireMock();
+      });
+      window.addEventListener("pagehide", () => saveProgressNow(true));
+      window.addEventListener("beforeunload", () => saveProgressNow(true));
+
+      /* =========================================================
+         3. TIỆN ÍCH CHUNG, CHUẨN HÓA TIẾNG VIỆT & SỔ LỖI SAI
+         ========================================================= */
+      function normalizeVietnamese(str) {
+        return String(str || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("themeToggleBtn");
+        if (btn) btn.textContent = theme === "dark" ? "☀️ Sáng" : "🌙 Tối";
+      }
+
+      function setTheme(theme) {
+        progress.theme = theme === "dark" ? "dark" : "light";
+        applyTheme(progress.theme);
+        saveProgressNow(true);
+        if (uiState.view === "home" || uiState.view === "stats" || uiState.view === "settings") render();
+      }
+
+      function toggleTheme() {
+        setTheme(progress.theme === "dark" ? "light" : "dark");
+      }
+
+      function showToast(message, isError) {
+        const container = document.getElementById("toastContainer");
+        const el = document.createElement("div");
+        el.className = "toast" + (isError ? " error" : "");
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 3500);
+      }
+
+      function openModal({ title, body, actions }) {
+        const backdrop = document.getElementById("modalBackdrop");
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalBody").textContent = body;
+        const actionsEl = document.getElementById("modalActions");
+        actionsEl.innerHTML = "";
+        actions.forEach((act) => {
+          const btn = document.createElement("button");
+          btn.className = "btn " + (act.className || "btn-outline");
+          btn.textContent = act.label;
+          btn.addEventListener("click", () => {
+            closeModal();
+            if (typeof act.onClick === "function") act.onClick();
+          });
+          actionsEl.appendChild(btn);
+        });
+        backdrop.classList.add("open");
+      }
+
+      function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+      document.getElementById("modalBackdrop").addEventListener("click", (e) => { if (e.target.id === "modalBackdrop") closeModal(); });
+
+      function checkBackupReminder() {
+        const banner = document.getElementById("backupBanner");
+        if (!banner || uiState.bannerDismissed) return;
+        const hasActivity = Object.keys(progress.answers).length > 0 || Object.keys(progress.flashcards).length > 0 || progress.mockHistory.length > 0;
+        const refTime = progress.lastExportedAt || progress.createdAt;
+        banner.classList.toggle("show", hasActivity && (Date.now() - refTime) > SEVEN_DAYS_MS);
+      }
+
+      function renderMathIn(container) {
+        try {
+          if (typeof window.renderMathInElement === "function" && container) {
+            window.renderMathInElement(container, {
+              delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+              throwOnError: false
+            });
+          }
+        } catch (err) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function destroyAllCharts() {
+        uiState.charts.forEach((c) => { try { c.destroy(); } catch (e) {} });
+        uiState.charts = [];
+      }
+
+      // Ghi nhận câu làm sai vào Sổ lỗi sai (reset chuỗi đúng liên tiếp về 0)
+      function recordMistake(qId, chapterId) {
+        const cur = progress.mistakeBook[qId];
+        progress.mistakeBook[qId] = {
+          count: (cur ? cur.count : 0) + 1,
+          consecutiveCorrect: 0,
+          lastWrongAt: Date.now(),
+          chapter: chapterId
+        };
+      }
+
+      // Ghi nhận làm đúng câu đang nằm trong Sổ lỗi sai (tăng consecutiveCorrect)
+      function recordCorrectOnMistake(qId) {
+        if (progress.mistakeBook[qId]) {
+          progress.mistakeBook[qId].consecutiveCorrect = (progress.mistakeBook[qId].consecutiveCorrect || 0) + 1;
+        }
+      }
+
+      /* =========================================================
+         4. TÌM KIẾM NHANH (LÝ THUYẾT, CÂU HỎI, FLASHCARD)
+         ========================================================= */
+      function openQuickSearch() {
+        const backdrop = document.getElementById("searchModalBackdrop");
+        backdrop.classList.add("open");
+        const input = document.getElementById("quickSearchInput");
+        input.focus();
+        input.select();
+        renderQuickSearchResults();
+      }
+
+      function closeQuickSearch() {
+        document.getElementById("searchModalBackdrop").classList.remove("open");
+      }
+
+      function renderQuickSearchResults() {
+        const input = document.getElementById("quickSearchInput");
+        const container = document.getElementById("quickSearchResults");
+        const rawQuery = (input ? input.value : "").trim();
+        const qNorm = normalizeVietnamese(rawQuery);
+
+        if (!qNorm) {
+          container.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:14px;">Gõ từ khóa (không cần gõ dấu) để tìm trong toàn bộ lý thuyết, câu hỏi và flashcard đã nạp.</div>`;
+          return;
+        }
+
+        const results = [];
+        const scope = uiState.searchScope;
+
+        CHAPTERS.forEach((ch) => {
+          // 1. Tìm trong lý thuyết
+          if (scope === "all" || scope === "theory") {
+            ch.theory.forEach((sec) => {
+              const combinedText = [
+                sec.title,
+                ...sec.blocks.map((b) => [b.label || "", b.content || "", ...(b.items || []), ...((b.rows || []).flat())].join(" "))
+              ].join(" ");
+              if (normalizeVietnamese(combinedText).includes(qNorm)) {
+                results.push({
+                  kind: "theory",
+                  chapterId: ch.id,
+                  targetId: sec.id,
+                  title: sec.title,
+                  snippet: "Chương " + ch.id + ": " + ch.name + " · " + (sec.source || "")
+                });
+              }
+            });
+          }
+
+          // 2. Tìm trong câu hỏi
+          if (scope === "all" || scope === "question") {
+            ch.questions.forEach((q, qIdx) => {
+              const combinedQ = [
+                q.question,
+                ...q.options.map((o) => o.text),
+                (q.explanation && q.explanation.correctReason) || ""
+              ].join(" ");
+              if (normalizeVietnamese(combinedQ).includes(qNorm)) {
+                results.push({
+                  kind: "question",
+                  chapterId: ch.id,
+                  qIndex: qIdx,
+                  title: q.question,
+                  snippet: "Chương " + ch.id + " · Câu #" + (qIdx + 1) + " · " + (q.source || "")
+                });
+              }
+            });
+          }
+
+          // 3. Tìm trong Flashcard
+          if (scope === "all" || scope === "flashcard") {
+            ch.flashcards.forEach((fc, fcIdx) => {
+              if (normalizeVietnamese(fc.front + " " + fc.back).includes(qNorm)) {
+                results.push({
+                  kind: "flashcard",
+                  chapterId: ch.id,
+                  fcIndex: fcIdx,
+                  title: fc.front,
+                  snippet: "Flashcard Ch." + ch.id + " · " + fc.back.slice(0, 90) + (fc.back.length > 90 ? "..." : "")
+                });
+              }
+            });
+          }
+        });
+
+        if (!results.length) {
+          container.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:14px;">Không tìm thấy kết quả phù hợp với "<strong>${escapeHtml(rawQuery)}</strong>".</div>`;
+          return;
+        }
+
+        const limited = results.slice(0, 40);
+        container.innerHTML = limited.map((r, i) => {
+          const badge = r.kind === "theory"
+            ? `<span class="badge">📖 Lý thuyết</span>`
+            : (r.kind === "question" ? `<span class="badge badge-gold">✏️ Câu hỏi</span>` : `<span class="badge badge-success">🃏 Flashcard</span>`);
+          return `
+            <button class="search-result-item" data-sr-idx="${i}">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">${badge}<span style="font-size:12px; color:var(--text-muted);">${escapeHtml(r.snippet)}</span></div>
+              <div style="font-size:14.5px; font-weight:600;">${escapeHtml(r.title)}</div>
+            </button>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-sr-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const item = limited[Number(btn.dataset.srIdx)];
+            closeQuickSearch();
+            if (item.kind === "theory") {
+              uiState.pendingScrollTheoryId = item.targetId;
+              openChapter(item.chapterId, "theory");
+            } else if (item.kind === "question") {
+              openChapter(item.chapterId, "quiz");
+              uiState.quizFilter = "all";
+              uiState.quizIndex = item.qIndex;
+              render();
+            } else if (item.kind === "flashcard") {
+              openChapter(item.chapterId, "flashcard");
+              uiState.fcFilter = "all";
+              uiState.fcOrder = null;
+              uiState.fcIndex = item.fcIndex;
+              uiState.fcFlipped = false;
+              render();
+            }
+          });
+        });
+      }
+
+      /* =========================================================
+         5. LOGIC THI THỬ (GIỮ NGUYÊN GIAI ĐOẠN 3)
+         ========================================================= */
+      function buildShuffledQuestionItem(q) {
+        const keys = ["A", "B", "C", "D", "E", "F"];
+        const shuffledOpts = shuffleArray(q.options);
+        const origToNew = {};
+        const mappedOptions = shuffledOpts.map((opt, idx) => {
+          const newKey = keys[idx] || String(idx + 1);
+          origToNew[opt.key] = newKey;
+          return { key: newKey, origKey: opt.key, text: opt.text };
+        });
+        const mappedCorrect = q.correct.map((ok) => origToNew[ok] || ok).sort();
+        return { qId: q.id, chapter: q.chapter, type: q.type, question: q.question, options: mappedOptions, correct: mappedCorrect, origCorrect: q.correct.slice() };
+      }
+
+      function getEffectiveWeights() {
+        const weights = {};
+        if (progress.mockWeights) {
+          CHAPTERS.forEach((ch) => {
+            const val = Number(progress.mockWeights[ch.id]);
+            weights[ch.id] = isFinite(val) && val >= 0 ? val : 0;
+          });
+        } else {
+          CHAPTERS.forEach((ch) => { weights[ch.id] = ch.questions.length; });
+        }
+        return weights;
+      }
+
+      function generateMockExam(targetTotal, durationMinutes) {
+        const totalAvailable = CHAPTERS.reduce((sum, ch) => sum + ch.questions.length, 0);
+        if (totalAvailable === 0) return null;
+
+        const actualTotal = Math.min(targetTotal, totalAvailable);
+        const weights = getEffectiveWeights();
+        const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
+
+        const quotas = {};
+        let assigned = 0;
+        if (totalWeight > 0) {
+          const remainders = [];
+          CHAPTERS.forEach((ch) => {
+            const exact = (weights[ch.id] / totalWeight) * actualTotal;
+            quotas[ch.id] = Math.floor(exact);
+            assigned += quotas[ch.id];
+            remainders.push({ id: ch.id, frac: exact - quotas[ch.id] });
+          });
+          remainders.sort((a, b) => b.frac - a.frac);
+          let idx = 0;
+          while (assigned < actualTotal && idx < remainders.length) {
+            quotas[remainders[idx].id]++;
+            assigned++;
+            idx++;
+          }
+        } else {
+          CHAPTERS.forEach((ch) => { quotas[ch.id] = Math.round((ch.questions.length / totalAvailable) * actualTotal); });
+        }
+
+        const chosen = [];
+        const shortageDetails = [];
+        let shortageTotal = 0;
+        const leftoverPools = [];
+
+        CHAPTERS.forEach((ch) => {
+          const shuffled = shuffleArray(ch.questions);
+          const want = quotas[ch.id] || 0;
+          const take = Math.min(want, shuffled.length);
+          for (let i = 0; i < take; i++) chosen.push(shuffled[i]);
+          if (want > shuffled.length) {
+            const diff = want - shuffled.length;
+            shortageTotal += diff;
+            shortageDetails.push("Ch." + ch.id + " thiếu " + diff + " câu (chỉ có " + shuffled.length + "/" + want + ")");
+          }
+          if (shuffled.length > take) leftoverPools.push({ chapterId: ch.id, pool: shuffled.slice(take) });
+        });
+
+        const compensatedFrom = {};
+        if (shortageTotal > 0 || chosen.length < actualTotal) {
+          const need = actualTotal - chosen.length;
+          const flatLeftovers = shuffleArray(leftoverPools.reduce((acc, item) => acc.concat(item.pool), []));
+          for (let i = 0; i < Math.min(need, flatLeftovers.length); i++) {
+            const q = flatLeftovers[i];
+            chosen.push(q);
+            compensatedFrom[q.chapter] = (compensatedFrom[q.chapter] || 0) + 1;
+          }
+        }
+
+        let compensationNote = "";
+        if (actualTotal < targetTotal) {
+          compensationNote = "Ngân hàng hiện mới có " + totalAvailable + " câu (chưa đủ " + targetTotal + " câu), đề thi được tạo với " + actualTotal + " câu.";
+        }
+        if (shortageDetails.length > 0) {
+          const compStr = Object.entries(compensatedFrom).map(([cid, n]) => "Ch." + cid + " (+" + n + " câu)").join(", ");
+          compensationNote += (compensationNote ? " " : "") + "Đã bù trọng số: " + shortageDetails.join("; ") + (compStr ? " → bù từ " + compStr + "." : ".");
+        }
+
+        const items = shuffleArray(chosen).map((q) => buildShuffledQuestionItem(q));
+        const now = Date.now();
+        return {
+          id: "mock-" + now,
+          startedAt: now,
+          endTime: now + durationMinutes * 60 * 1000,
+          durationMinutes,
+          totalQuestions: items.length,
+          compensationNote,
+          items,
+          userAnswers: {},
+          flagged: {},
+          currentIndex: 0
+        };
+      }
+
+      function startMockTimer() {
+        stopMockTimer();
+        uiState.timerInterval = setInterval(() => {
+          if (!progress.activeMockExam) { stopMockTimer(); return; }
+          const remainingMs = progress.activeMockExam.endTime - Date.now();
+          if (remainingMs <= 0) { handleAutoExpireMock(); return; }
+          const timerEl = document.getElementById("mockTimerDisplay");
+          if (timerEl) {
+            const remSec = Math.ceil(remainingMs / 1000);
+            timerEl.textContent = "⏱ " + formatDurationMMSS(remSec);
+            timerEl.classList.toggle("warn", remSec <= 600 && remSec > 300);
+            timerEl.classList.toggle("danger", remSec <= 300);
+          }
+        }, 500);
+      }
+
+      function stopMockTimer() {
+        if (uiState.timerInterval) { clearInterval(uiState.timerInterval); uiState.timerInterval = null; }
+      }
+
+      function handleAutoExpireMock() {
+        stopMockTimer();
+        if (!progress.activeMockExam) return;
+        const attempt = submitMockExam(true, false);
+        uiState.view = "mock";
+        uiState.mockTab = "history";
+        uiState.reviewAttemptId = attempt.id;
+        render();
+        openModal({
+          title: "Hết thời gian làm bài!",
+          body: "Hệ thống đã tự động nộp bài và chấm điểm.\nĐiểm của bạn: " + attempt.score10 + " / 10 (" + attempt.correctCount + "/" + attempt.totalQuestions + " câu đúng).",
+          actions: [{ label: "Xem chi tiết kết quả", className: "btn-primary" }]
+        });
+      }
+
+      function submitMockExam(autoSubmitted, silentSave) {
+        const exam = progress.activeMockExam;
+        if (!exam) return null;
+        stopMockTimer();
+
+        const submittedAt = autoSubmitted ? Math.min(Date.now(), exam.endTime) : Date.now();
+        const durationSec = Math.max(1, Math.round((submittedAt - exam.startedAt) / 1000));
+        let correctCount = 0, wrongCount = 0, blankCount = 0;
+        const byChapter = {};
+
+        exam.items.forEach((item, idx) => {
+          if (!byChapter[item.chapter]) {
+            const chObj = CHAPTERS.find((c) => c.id === item.chapter);
+            byChapter[item.chapter] = { chapterId: item.chapter, name: chObj ? chObj.name : ("Chương " + item.chapter), total: 0, correct: 0 };
+          }
+          byChapter[item.chapter].total++;
+          const sel = exam.userAnswers[idx];
+          if (!sel || sel.length === 0) {
+            blankCount++;
+          } else {
+            const isCorrect = sel.slice().sort().join(",") === item.correct.slice().sort().join(",");
+            if (isCorrect) {
+              correctCount++;
+              byChapter[item.chapter].correct++;
+              recordCorrectOnMistake(item.qId);
+            } else {
+              wrongCount++;
+              recordMistake(item.qId, item.chapter);
+            }
+          }
+        });
+
+        logDailyActivity("exams", 1);
+        logDailyActivity("questions", correctCount + wrongCount);
+
+        const score10 = exam.totalQuestions > 0 ? Number(((correctCount / exam.totalQuestions) * 10).toFixed(2)) : 0;
+        const chapterBreakdown = Object.values(byChapter).sort((a, b) => a.chapterId - b.chapterId).map((c) => ({
+          ...c,
+          score10: c.total > 0 ? Number(((c.correct / c.total) * 10).toFixed(2)) : 0
+        }));
+
+        const attempt = {
+          id: exam.id,
+          startedAt: exam.startedAt,
+          submittedAt,
+          autoSubmitted: Boolean(autoSubmitted),
+          durationSec,
+          score10,
+          totalQuestions: exam.totalQuestions,
+          correctCount,
+          wrongCount,
+          blankCount,
+          chapterBreakdown,
+          compensationNote: exam.compensationNote || "",
+          items: exam.items,
+          userAnswers: exam.userAnswers,
+          flagged: exam.flagged
+        };
+
+        progress.mockHistory.unshift(attempt);
+        progress.activeMockExam = null;
+        saveProgressNow(Boolean(silentSave));
+        checkBackupReminder();
+        return attempt;
+      }
+
+      function renderMappedExplanationHtml(item, userSelected, isCorrect) {
+        const origQ = QUESTION_MAP[item.qId];
+        const origToNew = {};
+        item.options.forEach((o) => { origToNew[o.origKey] = o.key; });
+
+        const expSourceBadge = origQ && origQ.explanationSource === "AI soạn"
+          ? `<span class="badge badge-gold">Giải thích do AI soạn</span>`
+          : `<span class="badge">Theo tài liệu</span>`;
+
+        const wrongReasonsEntries = [];
+        if (origQ && origQ.explanation && origQ.explanation.wrongReasons) {
+          Object.entries(origQ.explanation.wrongReasons).forEach(([origK, text]) => {
+            wrongReasonsEntries.push([origToNew[origK] || origK, text]);
+          });
+          wrongReasonsEntries.sort((a, b) => a[0].localeCompare(b[0]));
+        }
+
+        const statusLabel = !userSelected || userSelected.length === 0
+          ? `<strong style="color:var(--warn-text);">⚪ Bỏ trống</strong>`
+          : (isCorrect
+            ? `<strong style="color:var(--success-text);">✅ Chính xác!</strong>`
+            : `<strong style="color:var(--danger-text);">❌ Chưa chính xác (Bạn chọn: ${userSelected.join(", ")})</strong>`);
+
+        return `
+          <div class="explanation-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="font-size:15px;">${statusLabel} — Đáp án đúng: <strong>${item.correct.join(", ")}</strong></div>
+              ${expSourceBadge}
+            </div>
+            ${origQ && origQ.flagCheck ? `<div class="exp-tip" style="margin-top:10px;"><strong>⚠ Cần kiểm tra:</strong> ${escapeHtml(origQ.flagNote || "")}</div>` : ""}
+            <div class="exp-block"><strong>Vì sao đúng:</strong> ${escapeHtml((origQ && origQ.explanation && origQ.explanation.correctReason) || "Chưa có giải thích.")}</div>
+            ${wrongReasonsEntries.length ? `<div class="exp-block"><strong>Giải thích các phương án sai:</strong><ul class="exp-wrong-list">${wrongReasonsEntries.map(([k, reason]) => `<li><strong>Phương án ${escapeHtml(k)}:</strong> ${escapeHtml(reason)}</li>`).join("")}</ul></div>` : ""}
+            ${origQ && origQ.explanation && origQ.explanation.tip ? `<div class="exp-tip">💡 <strong>Mẹo nhớ:</strong> ${escapeHtml(origQ.explanation.tip)}</div>` : ""}
+            <div style="margin-top:10px; font-size:12.5px; color:var(--text-muted);">Nguồn: ${escapeHtml((origQ && origQ.source) || "")}</div>
+          </div>
+        `;
+      }
+
+      /* =========================================================
+         6. CHỈ SỐ & GỢI Ý CHƯƠNG YẾU
+         ========================================================= */
+      function getChapterStats(ch) {
+        const totalQ = ch.questions.length;
+        let answeredQ = 0, correctQ = 0, wrongQ = 0, bookmarkedQ = 0, mistakeBookCount = 0;
+        ch.questions.forEach((q) => {
+          const rec = progress.answers[q.id];
+          if (rec) {
+            answeredQ++;
+            if (rec.isCorrect) correctQ++;
+            else wrongQ++;
+          }
+          if (progress.bookmarks[q.id]) bookmarkedQ++;
+          if (progress.mistakeBook[q.id]) mistakeBookCount++;
+        });
+        const totalFc = ch.flashcards.length;
+        let knownFc = 0;
+        ch.flashcards.forEach((fc) => { if (progress.flashcards[fc.id] === "known") knownFc++; });
+        const totalTheory = ch.theory.length;
+        const readTheoryCount = ch.theory.filter((t) => progress.readTheory[t.id]).length;
+
+        return {
+          totalQ, answeredQ, correctQ, wrongQ, bookmarkedQ, mistakeBookCount,
+          totalFc, knownFc, totalTheory, readTheoryCount,
+          completionPct: totalQ > 0 ? Math.round((answeredQ / totalQ) * 100) : 0,
+          accuracyPct: answeredQ > 0 ? Math.round((correctQ / answeredQ) * 100) : 0
+        };
+      }
+
+      function getGlobalStats() {
+        let totalQ = 0, answeredQ = 0, correctQ = 0, wrongQ = 0, bookmarkedQ = 0, totalFc = 0, knownFc = 0, totalTheory = 0, readTheoryCount = 0;
+        CHAPTERS.forEach((ch) => {
+          const s = getChapterStats(ch);
+          totalQ += s.totalQ; answeredQ += s.answeredQ; correctQ += s.correctQ;
+          wrongQ += s.wrongQ; bookmarkedQ += s.bookmarkedQ; totalFc += s.totalFc;
+          knownFc += s.knownFc; totalTheory += s.totalTheory; readTheoryCount += s.readTheoryCount;
+        });
+        const mistakeIds = getCombinedMistakeBookIds();
+        return {
+          totalQ, answeredQ, correctQ, wrongQ, bookmarkedQ, totalFc, knownFc, totalTheory, readTheoryCount,
+          mistakeTotal: mistakeIds.length,
+          completionPct: totalQ > 0 ? Math.round((answeredQ / totalQ) * 100) : 0,
+          accuracyPct: answeredQ > 0 ? Math.round((correctQ / answeredQ) * 100) : 0
+        };
+      }
+
+      // Danh sách ID câu trong Sổ lỗi sai (gom cả câu làm sai + câu đã đánh dấu)
+      function getCombinedMistakeBookIds() {
+        const set = new Set();
+        Object.keys(progress.mistakeBook).forEach((id) => { if (QUESTION_MAP[id]) set.add(id); });
+        Object.keys(progress.bookmarks).forEach((id) => { if (progress.bookmarks[id] && QUESTION_MAP[id]) set.add(id); });
+        return Array.from(set);
+      }
+
+      // Gợi ý các chương yếu cần ôn thêm dựa trên độ chính xác & số câu sai
+      function getWeakChapterRecommendations() {
+        const recs = [];
+        CHAPTERS.forEach((ch) => {
+          if (ch.questions.length === 0) return;
+          const s = getChapterStats(ch);
+          const totalErrors = Math.max(s.wrongQ, s.mistakeBookCount);
+          if (s.answeredQ === 0 && totalErrors === 0) {
+            recs.push({
+              chapter: ch,
+              priority: 50,
+              reason: "Chưa làm câu nào (" + ch.questions.length + " câu sẵn sàng ôn tập).",
+              badge: "Chưa bắt đầu"
+            });
+          } else if (s.accuracyPct < 75 || totalErrors > 0) {
+            const priority = (100 - s.accuracyPct) + totalErrors * 5;
+            recs.push({
+              chapter: ch,
+              priority,
+              reason: "Độ chính xác " + (s.answeredQ > 0 ? s.accuracyPct + "%" : "chưa đủ dữ liệu") + " · " + totalErrors + " câu sai cần củng cố.",
+              badge: s.accuracyPct < 60 && s.answeredQ > 0 ? "Ưu tiên cao" : "Cần ôn thêm"
+            });
+          }
+        });
+        return recs.sort((a, b) => b.priority - a.priority);
+      }
+
+      /* =========================================================
+         7. XUẤT / NHẬP JSON & XÓA DỮ LIỆU
+         ========================================================= */
+      function exportProgressJSON() {
+        try {
+          progress.lastExportedAt = Date.now();
+          saveProgressNow(true);
+          checkBackupReminder();
+          const blob = new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "lttctt-tien-trinh-" + new Date().toISOString().slice(0, 10) + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("Đã xuất file sao lưu JSON thành công.");
+        } catch (err) {
+          showToast("Lỗi khi xuất JSON: " + err.message, true);
+        }
+      }
+
+      function triggerImportJSON() {
+        const input = document.getElementById("importFileInput");
+        input.value = "";
+        input.click();
+      }
+
+      document.getElementById("importFileInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!validateProgressObject(parsed)) {
+              openModal({
+                title: "File JSON không hợp lệ",
+                body: "File không đúng cấu trúc tiến trình. Dữ liệu hiện tại được giữ nguyên.",
+                actions: [{ label: "Đã hiểu", className: "btn-primary" }]
+              });
+              return;
+            }
+            openModal({
+              title: "Xác nhận nhập dữ liệu",
+              body: "Dữ liệu từ file JSON (schema v" + parsed.schemaVersion + ") sẽ thay thế tiến trình hiện tại. Tiếp tục?",
+              actions: [
+                { label: "Hủy", className: "btn-outline" },
+                {
+                  label: "Nhập ngay",
+                  className: "btn-primary",
+                  onClick: () => {
+                    stopMockTimer();
+                    progress = normalizeProgress(parsed);
+                    applyTheme(progress.theme);
+                    saveProgressNow(false);
+                    checkBackupReminder();
+                    if (progress.activeMockExam && Date.now() < progress.activeMockExam.endTime) startMockTimer();
+                    render();
+                    showToast("Đã nhập tiến trình từ file JSON thành công.");
+                  }
+                }
+              ]
+            });
+          } catch (err) {
+            openModal({ title: "Không đọc được file JSON", body: "File không đúng định dạng JSON (" + err.message + ").", actions: [{ label: "Đóng", className: "btn-primary" }] });
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      function confirmResetAll() {
+        openModal({
+          title: "Xóa toàn bộ tiến trình học?",
+          body: "Hành động này sẽ xóa vĩnh viễn lịch sử làm bài, bài thi thử, sổ lỗi sai, chuỗi ngày học và flashcard trên cả localStorage và IndexedDB.",
+          actions: [
+            { label: "Hủy", className: "btn-outline" },
+            {
+              label: "Xóa toàn bộ",
+              className: "btn-danger",
+              onClick: () => {
+                stopMockTimer();
+                const currentTheme = progress.theme;
+                progress = createDefaultProgress();
+                progress.theme = currentTheme;
+                saveProgressNow(true);
+                uiState.quizIndex = 0;
+                uiState.fcIndex = 0;
+                uiState.reviewAttemptId = null;
+                uiState.mistakeDrill = null;
+                render();
+                showToast("Đã xóa toàn bộ tiến trình học tập.");
+              }
+            }
+          ]
+        });
+      }
+
+      /* =========================================================
+         8. RENDER CÁC TRANG GIAO DIỆN
+         ========================================================= */
+      function setActiveNav(viewKey) {
+        const navKey = viewKey === "chapter-detail" ? "chapters" : viewKey;
+        document.querySelectorAll("#mainNav .nav-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.view === navKey);
+        });
+      }
+
+      function render() {
+        setActiveNav(uiState.view);
+        destroyAllCharts();
+        const root = document.getElementById("appRoot");
+
+        if (uiState.view === "home") renderHome(root);
+        else if (uiState.view === "chapters") renderChaptersPage(root);
+        else if (uiState.view === "chapter-detail") renderChapterDetail(root);
+        else if (uiState.view === "mock") renderMockPage(root);
+        else if (uiState.view === "mistakes") renderMistakeBookPage(root);
+        else if (uiState.view === "stats") renderStatsPage(root);
+        else if (uiState.view === "settings") renderSettings(root);
+
+        renderMathIn(root);
+
+        // Cuộn tới mục lý thuyết nếu vừa bấm từ Tìm kiếm nhanh
+        if (uiState.pendingScrollTheoryId) {
+          const targetId = uiState.pendingScrollTheoryId;
+          uiState.pendingScrollTheoryId = null;
+          setTimeout(() => {
+            const el = document.getElementById(targetId);
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+              el.classList.add("search-highlight");
+              setTimeout(() => el.classList.remove("search-highlight"), 2500);
+            }
+          }, 80);
+        }
+      }
+
+      // --- 8.1. TRANG CHỦ ---
+      function renderHome(root) {
+        const g = getGlobalStats();
+        const streak = computeStudyStreak();
+        const activeExam = progress.activeMockExam;
+        const activeBannerHtml = activeExam ? `
+          <div class="exp-tip" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span>⏱ <strong>Bạn có bài Thi thử đang làm dở</strong> (Đã làm ${Object.keys(activeExam.userAnswers).length}/${activeExam.totalQuestions} câu · Còn ${formatDurationMMSS(Math.ceil((activeExam.endTime - Date.now()) / 1000))}).</span>
+            <button class="btn btn-gold btn-sm" id="homeResumeMockBtn">Tiếp tục làm bài ngay</button>
+          </div>
+        ` : "";
+
+        root.innerHTML = `
+          ${activeBannerHtml}
+          <section class="hero-banner">
+            <div>
+              <h2>Ôn tập Lý thuyết Tài chính Tiền tệ</h2>
+              <p>Hệ thống bám sát 100% slide bài giảng, tóm tắt môn học và bộ câu hỏi chuẩn 9 chương. Hỗ trợ Thi thử, Sổ lỗi sai thông minh, Thống kê và Tìm kiếm nhanh.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-gold" id="heroStartMockBtn">📝 Vào Thi thử (40 câu)</button>
+              <button class="btn btn-outline" id="heroStartCh1Btn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Ôn Chương 1</button>
+              <button class="btn btn-outline" id="heroAllChaptersBtn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Xem cả 9 chương</button>
+            </div>
+          </section>
+
+          <section class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Câu hỏi đã làm</div>
+              <div class="kpi-value">${g.answeredQ} / ${g.totalQ}</div>
+              <div class="kpi-sub">Độ chính xác: ${g.accuracyPct}% · Hôm nay: ${streak.todayQuestions} câu</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Chuỗi ngày học liên tiếp</div>
+              <div class="kpi-value">🔥 ${streak.current} ngày</div>
+              <div class="kpi-sub">Kỷ lục: ${streak.best} ngày</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Sổ lỗi sai &amp; đánh dấu</div>
+              <div class="kpi-value">${g.mistakeTotal}</div>
+              <div class="kpi-sub">Bấm tab Sổ lỗi sai để làm lại</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Số lần Thi thử</div>
+              <div class="kpi-value">${progress.mockHistory.length}</div>
+              <div class="kpi-sub">${progress.mockHistory.length ? "Gần nhất: " + progress.mockHistory[0].score10 + "/10" : "Chưa có lượt thi"}</div>
+            </div>
+          </section>
+
+          <section class="card" style="margin-bottom:22px;">
+            <div class="section-header" style="margin-bottom:8px;">
+              <div>
+                <h3 style="font-size:17px; font-weight:700;">Tiến độ hoàn thành 9 chương</h3>
+                <div class="section-subtitle">Tỷ lệ % câu hỏi đã làm và độ chính xác theo từng chương</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="homeProgressChart"></canvas></div>
+          </section>
+
+          <section>
+            <div class="section-header">
+              <div>
+                <h3 class="section-title">Danh sách 9 chương chuẩn</h3>
+                <div class="section-subtitle">Chọn một chương để đọc lý thuyết, lật flashcard hoặc luyện trắc nghiệm</div>
+              </div>
+            </div>
+            <div class="chapters-grid" id="homeChaptersGrid"></div>
+          </section>
+        `;
+
+        const resumeBtn = document.getElementById("homeResumeMockBtn");
+        if (resumeBtn) resumeBtn.addEventListener("click", () => { uiState.view = "mock"; uiState.mockTab = "exam"; render(); });
+        document.getElementById("heroStartMockBtn").addEventListener("click", () => { uiState.view = "mock"; uiState.mockTab = "exam"; render(); });
+        document.getElementById("heroStartCh1Btn").addEventListener("click", () => openChapter(1, "quiz"));
+        document.getElementById("heroAllChaptersBtn").addEventListener("click", () => { uiState.view = "chapters"; render(); });
+
+        renderChapterCards(document.getElementById("homeChaptersGrid"));
+        renderChapterAccuracyChart("homeProgressChart");
+      }
+
+      function renderChapterAccuracyChart(canvasId) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || typeof window.Chart === "undefined") return;
+        const isDark = progress.theme === "dark";
+        const textColor = isDark ? "#cbd5e1" : "#475569";
+        const gridColor = isDark ? "rgba(148,163,184,0.15)" : "rgba(15,23,42,0.08)";
+
+        const chart = new window.Chart(canvas, {
+          type: "bar",
+          data: {
+            labels: CHAPTERS.map((c) => "Ch." + c.id),
+            datasets: [
+              { label: "% Hoàn thành", data: CHAPTERS.map((c) => getChapterStats(c).completionPct), backgroundColor: "#3b82f6", borderRadius: 6 },
+              { label: "% Chính xác", data: CHAPTERS.map((c) => getChapterStats(c).accuracyPct), backgroundColor: "#eab308", borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 100, ticks: { color: textColor, callback: (v) => v + "%" }, grid: { color: gridColor } },
+              x: { ticks: { color: textColor }, grid: { display: false } }
+            },
+            plugins: { legend: { labels: { color: textColor } } }
+          }
+        });
+        uiState.charts.push(chart);
+      }
+
+      // --- 8.2. ÔN THEO CHƯƠNG ---
+      function renderChaptersPage(root) {
+        root.innerHTML = `<div class="section-header"><div><h2 class="section-title">Ôn tập theo chương (9 chương chuẩn)</h2><div class="section-subtitle">Chọn một chương để đọc lý thuyết, lật flashcard hoặc luyện trắc nghiệm</div></div></div><div class="chapters-grid" id="chaptersPageGrid"></div>`;
+        renderChapterCards(document.getElementById("chaptersPageGrid"));
+      }
+
+      function renderChapterCards(container) {
+        container.innerHTML = CHAPTERS.map((ch) => {
+          const s = getChapterStats(ch);
+          const hasData = ch.questions.length > 0 || ch.theory.length > 0;
+          return `
+            <article class="chapter-card ${hasData ? "" : "is-empty"}" data-chapter-id="${ch.id}">
+              <div>
+                <div class="chapter-top">
+                  <span class="chapter-num">Chương ${ch.id}</span>
+                  ${hasData ? `<span class="badge badge-success">${s.totalQ} câu · ${s.totalFc} thẻ</span>` : `<span class="badge">Chờ nạp dữ liệu</span>`}
+                </div>
+                <h4 class="chapter-name">${escapeHtml(ch.name)}</h4>
+              </div>
+              <div>
+                <div class="chapter-meta">
+                  <span>Hoàn thành: <strong>${s.completionPct}%</strong></span>
+                  <span>Chính xác: <strong>${s.answeredQ > 0 ? s.accuracyPct + "%" : "—"}</strong></span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:${s.completionPct}%;"></div></div>
+              </div>
+            </article>
+          `;
+        }).join("");
+        container.querySelectorAll(".chapter-card").forEach((card) => {
+          card.addEventListener("click", () => openChapter(Number(card.dataset.chapterId), "theory"));
+        });
+      }
+
+      function openChapter(chapterId, mode) {
+        uiState.activeChapterId = chapterId;
+        uiState.chapterMode = mode || "theory";
+        uiState.quizFilter = "all";
+        uiState.quizIndex = 0;
+        uiState.multiSelection = [];
+        uiState.fcFilter = "all";
+        uiState.fcIndex = 0;
+        uiState.fcFlipped = false;
+        uiState.fcOrder = null;
+        uiState.view = "chapter-detail";
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderChapterDetail(root) {
+        const ch = CHAPTERS.find((c) => c.id === uiState.activeChapterId) || CHAPTERS[0];
+        const s = getChapterStats(ch);
+        root.innerHTML = `
+          <div class="section-header">
+            <div>
+              <button class="btn btn-outline btn-sm" id="backToChaptersBtn" style="margin-bottom:10px;">← Quay lại 9 chương</button>
+              <h2 class="section-title">Chương ${ch.id}: ${escapeHtml(ch.name)}</h2>
+              <div class="section-subtitle">Hoàn thành: <strong>${s.completionPct}%</strong> (${s.answeredQ}/${s.totalQ} câu) · Độ chính xác: <strong>${s.answeredQ > 0 ? s.accuracyPct + "%" : "—"}</strong> · Flashcard thuộc: <strong>${s.knownFc}/${s.totalFc}</strong></div>
+            </div>
+          </div>
+          ${ch.note ? `<div class="exp-tip" style="margin-bottom:16px;">ℹ️ ${escapeHtml(ch.note)}</div>` : ""}
+          <div class="mode-tabs" role="tablist">
+            <button class="mode-tab ${uiState.chapterMode === "theory" ? "active" : ""}" data-mode="theory">📖 Đọc lý thuyết (${ch.theory.length})</button>
+            <button class="mode-tab ${uiState.chapterMode === "flashcard" ? "active" : ""}" data-mode="flashcard">🃏 Flashcard (${ch.flashcards.length})</button>
+            <button class="mode-tab ${uiState.chapterMode === "quiz" ? "active" : ""}" data-mode="quiz">✏️ Luyện câu hỏi (${ch.questions.length})</button>
+          </div>
+          <div id="chapterModeContainer"></div>
+        `;
+        document.getElementById("backToChaptersBtn").addEventListener("click", () => { uiState.view = "chapters"; render(); });
+        root.querySelectorAll(".mode-tab").forEach((tab) => tab.addEventListener("click", () => { uiState.chapterMode = tab.dataset.mode; render(); }));
+
+        const modeContainer = document.getElementById("chapterModeContainer");
+        if (uiState.chapterMode === "theory") renderTheoryMode(modeContainer, ch);
+        else if (uiState.chapterMode === "flashcard") renderFlashcardMode(modeContainer, ch);
+        else renderQuizMode(modeContainer, ch);
+      }
+
+      function renderTheoryMode(container, ch) {
+        if (!ch.theory.length) {
+          container.innerHTML = `<div class="card placeholder-box"><div class="placeholder-icon">📂</div><h3>Chương ${ch.id} chưa có dữ liệu lý thuyết</h3></div>`;
+          return;
+        }
+        const tocHtml = ch.theory.map((sec) => `<button class="toc-item" data-scroll-id="${sec.id}"><span>${escapeHtml(sec.title)}</span><span>${progress.readTheory[sec.id] ? "✅" : "○"}</span></button>`).join("");
+        const sectionsHtml = ch.theory.map((sec) => {
+          const done = Boolean(progress.readTheory[sec.id]);
+          const blocksHtml = sec.blocks.map((b) => {
+            let inner = b.content ? `<p>${escapeHtml(b.content)}</p>` : "";
+            if (Array.isArray(b.items) && b.items.length) inner += `<ul>${b.items.map((it) => `<li>${escapeHtml(it)}</li>`).join("")}</ul>`;
+            if (b.type === "table" && Array.isArray(b.headers) && Array.isArray(b.rows)) {
+              inner += `<div class="theory-table-wrap"><table class="theory-table"><thead><tr>${b.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+            }
+            return `<div class="theory-block type-${escapeHtml(b.type || "concept")}"><div class="theory-block-label">${escapeHtml(b.label || "")}</div>${inner}</div>`;
+          }).join("");
+          return `<article class="card theory-section" id="${sec.id}"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;"><div><h3 style="font-size:18px; font-weight:800;">${escapeHtml(sec.title)}</h3><div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Nguồn: ${escapeHtml(sec.source || "")}</div></div><button class="btn btn-sm ${done ? "btn-gold" : "btn-outline"}" data-read-toggle="${sec.id}">${done ? "✓ Đã đọc xong" : "Đánh dấu đã đọc"}</button></div>${blocksHtml}</article>`;
+        }).join("");
+
+        container.innerHTML = `<div class="theory-layout"><aside class="card theory-toc"><div style="font-weight:700; font-size:14px; margin-bottom:8px;">Mục lục chương</div>${tocHtml}${ch.keywords.length ? `<div style="font-weight:700; font-size:13px; margin-top:16px; color:var(--text-muted);">Từ khóa trọng tâm</div><div class="keyword-list">${ch.keywords.map((k) => `<span class="badge">${escapeHtml(k)}</span>`).join("")}</div>` : ""}</aside><div>${sectionsHtml}</div></div>`;
+        container.querySelectorAll("[data-scroll-id]").forEach((btn) => btn.addEventListener("click", () => { const t = document.getElementById(btn.dataset.scrollId); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+        container.querySelectorAll("[data-read-toggle]").forEach((btn) => btn.addEventListener("click", () => {
+          const id = btn.dataset.readToggle;
+          if (progress.readTheory[id]) delete progress.readTheory[id];
+          else progress.readTheory[id] = true;
+          saveProgressNow(true); render();
+        }));
+      }
+
+      function getFilteredFlashcards(ch) {
+        let list = ch.flashcards.slice();
+        if (uiState.fcOrder && uiState.fcOrder.length === list.length) list = uiState.fcOrder.map((idx) => ch.flashcards[idx]);
+        return list.filter((fc) => {
+          const st = progress.flashcards[fc.id] || "learning";
+          if (uiState.fcFilter === "known") return st === "known";
+          if (uiState.fcFilter === "learning") return st !== "known";
+          return true;
+        });
+      }
+
+      function renderFlashcardMode(container, ch) {
+        if (!ch.flashcards.length) {
+          container.innerHTML = `<div class="card placeholder-box"><div class="placeholder-icon">🃏</div><h3>Chương ${ch.id} chưa có Flashcard</h3></div>`;
+          return;
+        }
+        const list = getFilteredFlashcards(ch);
+        if (uiState.fcIndex >= list.length) uiState.fcIndex = Math.max(0, list.length - 1);
+        const knownCount = ch.flashcards.filter((f) => progress.flashcards[f.id] === "known").length;
+        const filterHtml = `<div class="filter-bar"><div class="filter-pills"><button class="pill ${uiState.fcFilter === "all" ? "active" : ""}" data-fc-filter="all">Tất cả (${ch.flashcards.length})</button><button class="pill ${uiState.fcFilter === "learning" ? "active" : ""}" data-fc-filter="learning">Chưa thuộc (${ch.flashcards.length - knownCount})</button><button class="pill ${uiState.fcFilter === "known" ? "active" : ""}" data-fc-filter="known">Đã thuộc (${knownCount})</button></div><button class="btn btn-outline btn-sm" id="fcShuffleBtn">🔀 Xáo trộn thẻ</button></div>`;
+
+        if (!list.length) {
+          container.innerHTML = `<div class="flashcard-wrap">${filterHtml}<div class="card placeholder-box"><div class="placeholder-icon">🎉</div><h3>Không còn thẻ nào trong bộ lọc này</h3><button class="btn btn-primary" id="fcResetFilterBtn" style="margin-top:12px;">Xem tất cả thẻ</button></div></div>`;
+          bindFlashcardFilterEvents(container, ch);
+          document.getElementById("fcResetFilterBtn").addEventListener("click", () => { uiState.fcFilter = "all"; uiState.fcIndex = 0; render(); });
+          return;
+        }
+
+        const fc = list[uiState.fcIndex];
+        const status = progress.flashcards[fc.id] === "known" ? "known" : "learning";
+        container.innerHTML = `
+          <div class="flashcard-wrap">
+            ${filterHtml}
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13.5px; color:var(--text-secondary);"><span>Thẻ <strong>${uiState.fcIndex + 1} / ${list.length}</strong></span><span class="badge ${status === "known" ? "badge-success" : "badge-gold"}">${status === "known" ? "✓ Đã thuộc" : "Đang ôn"}</span></div>
+            <div class="flashcard-scene"><div class="flashcard-inner ${uiState.fcFlipped ? "flipped" : ""}" id="flashcardCard">
+              <div class="flashcard-face flashcard-front"><div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);"><span>MẶT TRƯỚC</span><span>Chạm để lật ↻</span></div><div class="flashcard-content">${escapeHtml(fc.front)}</div><div style="font-size:12px; color:var(--text-muted); text-align:center;">${escapeHtml(fc.source || "")}</div></div>
+              <div class="flashcard-face flashcard-back"><div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);"><span>MẶT SAU</span><span>Chạm để lật lại ↻</span></div><div class="flashcard-content">${escapeHtml(fc.back)}</div><div style="font-size:12px; color:var(--text-muted); text-align:center;">${escapeHtml(fc.source || "")}</div></div>
+            </div></div>
+            <div class="flashcard-controls">
+              <button class="btn btn-outline" id="fcPrevBtn" ${uiState.fcIndex === 0 ? "disabled" : ""}>← Thẻ trước</button>
+              <button class="btn btn-outline" id="fcMarkLearningBtn">Chưa thuộc</button>
+              <button class="btn btn-gold" id="fcMarkKnownBtn">✓ Đã thuộc</button>
+              <button class="btn btn-primary" id="fcNextBtn" ${uiState.fcIndex >= list.length - 1 ? "disabled" : ""}>Thẻ tiếp →</button>
+            </div>
+            <div class="shortcut-hint">Phím tắt: Space để lật thẻ · ← / → để chuyển thẻ</div>
+          </div>
+        `;
+        bindFlashcardFilterEvents(container, ch);
+        document.getElementById("flashcardCard").addEventListener("click", () => { uiState.fcFlipped = !uiState.fcFlipped; document.getElementById("flashcardCard").classList.toggle("flipped", uiState.fcFlipped); });
+        document.getElementById("fcPrevBtn").addEventListener("click", () => { if (uiState.fcIndex > 0) { uiState.fcIndex--; uiState.fcFlipped = false; render(); } });
+        document.getElementById("fcNextBtn").addEventListener("click", () => { if (uiState.fcIndex < list.length - 1) { uiState.fcIndex++; uiState.fcFlipped = false; render(); } });
+        document.getElementById("fcMarkKnownBtn").addEventListener("click", () => {
+          progress.flashcards[fc.id] = "known"; logDailyActivity("flashcards", 1); saveProgressNow(true);
+          if (uiState.fcIndex < list.length - 1) uiState.fcIndex++;
+          uiState.fcFlipped = false; render();
+        });
+        document.getElementById("fcMarkLearningBtn").addEventListener("click", () => {
+          progress.flashcards[fc.id] = "learning"; logDailyActivity("flashcards", 1); saveProgressNow(true);
+          if (uiState.fcIndex < list.length - 1) uiState.fcIndex++;
+          uiState.fcFlipped = false; render();
+        });
+      }
+
+      function bindFlashcardFilterEvents(container, ch) {
+        container.querySelectorAll("[data-fc-filter]").forEach((btn) => btn.addEventListener("click", () => { uiState.fcFilter = btn.dataset.fcFilter; uiState.fcIndex = 0; uiState.fcFlipped = false; render(); }));
+        const shuffleBtn = document.getElementById("fcShuffleBtn");
+        if (shuffleBtn) shuffleBtn.addEventListener("click", () => { uiState.fcOrder = shuffleArray(ch.flashcards.map((_, i) => i)); uiState.fcIndex = 0; uiState.fcFlipped = false; render(); showToast("Đã xáo trộn thứ tự flashcard."); });
+      }
+
+      function getFilteredQuestions(ch) {
+        return ch.questions.filter((q) => {
+          const rec = progress.answers[q.id];
+          if (uiState.quizFilter === "unanswered") return !rec;
+          if (uiState.quizFilter === "wrong") return rec && !rec.isCorrect;
+          if (uiState.quizFilter === "bookmarked") return Boolean(progress.bookmarks[q.id]);
+          return true;
+        });
+      }
+
+      function renderQuizMode(container, ch) {
+        if (!ch.questions.length) {
+          container.innerHTML = `<div class="card placeholder-box"><div class="placeholder-icon">✏️</div><h3>Chương ${ch.id} chưa có câu hỏi trắc nghiệm</h3></div>`;
+          return;
+        }
+        const s = getChapterStats(ch);
+        const list = getFilteredQuestions(ch);
+        if (uiState.quizIndex >= list.length) uiState.quizIndex = Math.max(0, list.length - 1);
+
+        const filterHtml = `<div class="filter-bar"><div class="filter-pills"><button class="pill ${uiState.quizFilter === "all" ? "active" : ""}" data-q-filter="all">Tất cả (${s.totalQ})</button><button class="pill ${uiState.quizFilter === "unanswered" ? "active" : ""}" data-q-filter="unanswered">Chưa làm (${s.totalQ - s.answeredQ})</button><button class="pill ${uiState.quizFilter === "wrong" ? "active" : ""}" data-q-filter="wrong">Làm sai (${s.wrongQ})</button><button class="pill ${uiState.quizFilter === "bookmarked" ? "active" : ""}" data-q-filter="bookmarked">Đã đánh dấu (${s.bookmarkedQ})</button></div></div>`;
+
+        if (!list.length) {
+          container.innerHTML = `<div class="quiz-card">${filterHtml}<div class="card placeholder-box"><div class="placeholder-icon">✅</div><h3>Không có câu hỏi nào trong bộ lọc này</h3><button class="btn btn-primary" id="quizResetFilterBtn" style="margin-top:12px;">Xem tất cả câu hỏi</button></div></div>`;
+          bindQuizFilterEvents(container);
+          document.getElementById("quizResetFilterBtn").addEventListener("click", () => { uiState.quizFilter = "all"; uiState.quizIndex = 0; render(); });
+          return;
+        }
+
+        const q = list[uiState.quizIndex];
+        const rec = progress.answers[q.id] || null;
+        const isBookmarked = Boolean(progress.bookmarks[q.id]);
+        const isMulti = q.type === "multi" || (Array.isArray(q.correct) && q.correct.length > 1);
+
+        const optionsHtml = q.options.map((opt) => {
+          let cls = "option-btn";
+          if (rec) {
+            const isCorrectOpt = q.correct.includes(opt.key);
+            const wasSelected = rec.selected.includes(opt.key);
+            if (isCorrectOpt) cls += " is-correct";
+            else if (wasSelected && !isCorrectOpt) cls += " is-wrong";
+          } else if (isMulti && uiState.multiSelection.includes(opt.key)) {
+            cls += " selected";
+          }
+          return `<button class="${cls}" data-opt-key="${opt.key}" ${rec ? "disabled" : ""}><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></button>`;
+        }).join("");
+
+        let explanationHtml = "";
+        if (rec) {
+          const fakeItem = { qId: q.id, correct: q.correct, options: q.options.map((o) => ({ key: o.key, origKey: o.key, text: o.text })) };
+          explanationHtml = renderMappedExplanationHtml(fakeItem, rec.selected, rec.isCorrect);
+        }
+
+        container.innerHTML = `
+          <div class="quiz-card">
+            ${filterHtml}
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="badge">Câu ${uiState.quizIndex + 1} / ${list.length}</span>
+                  <span class="badge">${q.type === "tf" ? "Đúng / Sai" : (isMulti ? "Chọn nhiều đáp án" : "Trắc nghiệm")}</span>
+                  ${q.flagCheck ? `<span class="badge badge-warn">⚠ Cần kiểm tra</span>` : ""}
+                </div>
+                <button class="btn btn-sm ${isBookmarked ? "btn-gold" : "btn-outline"}" id="bookmarkBtn">${isBookmarked ? "★ Đã đánh dấu câu khó" : "☆ Đánh dấu câu khó"}</button>
+              </div>
+              <div class="question-text">${escapeHtml(q.question)}</div>
+              <div class="options-list">${optionsHtml}</div>
+              ${isMulti && !rec ? `<div style="margin-top:14px;"><button class="btn btn-primary" id="submitMultiBtn" ${uiState.multiSelection.length === 0 ? "disabled" : ""}>Kiểm tra đáp án (${uiState.multiSelection.length} đã chọn)</button></div>` : ""}
+              ${explanationHtml}
+              <div class="quiz-nav">
+                <button class="btn btn-outline" id="quizPrevBtn" ${uiState.quizIndex === 0 ? "disabled" : ""}>← Câu trước</button>
+                <div style="display:flex; gap:8px;">
+                  ${rec ? `<button class="btn btn-outline btn-sm" id="quizRetryBtn">Làm lại câu này</button>` : ""}
+                  <button class="btn btn-primary" id="quizNextBtn" ${uiState.quizIndex >= list.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+                </div>
+              </div>
+              <div class="shortcut-hint">Phím tắt: A / B / C / D để chọn đáp án · ← / → để chuyển câu · F để đánh dấu câu khó</div>
+            </div>
+          </div>
+        `;
+
+        bindQuizFilterEvents(container);
+        container.querySelectorAll("[data-opt-key]").forEach((btn) => btn.addEventListener("click", () => handleAnswerSelect(q, btn.dataset.optKey)));
+        const submitMultiBtn = document.getElementById("submitMultiBtn");
+        if (submitMultiBtn) submitMultiBtn.addEventListener("click", () => { if (uiState.multiSelection.length > 0) finalizeAnswer(q, uiState.multiSelection.slice().sort()); });
+        document.getElementById("bookmarkBtn").addEventListener("click", () => toggleBookmark(q.id));
+        const retryBtn = document.getElementById("quizRetryBtn");
+        if (retryBtn) retryBtn.addEventListener("click", () => { delete progress.answers[q.id]; uiState.multiSelection = []; saveProgressNow(true); render(); });
+        document.getElementById("quizPrevBtn").addEventListener("click", () => { if (uiState.quizIndex > 0) { uiState.quizIndex--; uiState.multiSelection = []; render(); } });
+        document.getElementById("quizNextBtn").addEventListener("click", () => { if (uiState.quizIndex < list.length - 1) { uiState.quizIndex++; uiState.multiSelection = []; render(); } });
+      }
+
+      function bindQuizFilterEvents(container) {
+        container.querySelectorAll("[data-q-filter]").forEach((btn) => btn.addEventListener("click", () => { uiState.quizFilter = btn.dataset.qFilter; uiState.quizIndex = 0; uiState.multiSelection = []; render(); }));
+      }
+
+      function handleAnswerSelect(q, key) {
+        if (progress.answers[q.id]) return;
+        const isMulti = q.type === "multi" || (Array.isArray(q.correct) && q.correct.length > 1);
+        if (isMulti) {
+          const idx = uiState.multiSelection.indexOf(key);
+          if (idx >= 0) uiState.multiSelection.splice(idx, 1);
+          else uiState.multiSelection.push(key);
+          render();
+        } else {
+          finalizeAnswer(q, [key]);
+        }
+      }
+
+      function finalizeAnswer(q, selectedKeys) {
+        const isCorrect = q.correct.slice().sort().join(",") === selectedKeys.slice().sort().join(",");
+        const prev = progress.answers[q.id];
+        progress.answers[q.id] = { selected: selectedKeys, isCorrect, attempts: (prev ? prev.attempts : 0) + 1, updatedAt: Date.now() };
+        logDailyActivity("questions", 1);
+        if (isCorrect) recordCorrectOnMistake(q.id);
+        else recordMistake(q.id, q.chapter);
+        uiState.multiSelection = [];
+        saveProgressNow(false);
+        render();
+      }
+
+      function toggleBookmark(qId) {
+        if (progress.bookmarks[qId]) delete progress.bookmarks[qId];
+        else progress.bookmarks[qId] = true;
+        saveProgressNow(true);
+        render();
+      }
+
+      /* =========================================================
+         8.3. TRANG THI THỬ (GIỮ NGUYÊN GIAI ĐOẠN 3)
+         ========================================================= */
+      function renderMockPage(root) {
+        if (uiState.reviewAttemptId) {
+          const attempt = progress.mockHistory.find((a) => a.id === uiState.reviewAttemptId);
+          if (attempt) { renderMockReview(root, attempt); return; }
+          uiState.reviewAttemptId = null;
+        }
+
+        root.innerHTML = `
+          <div class="section-header"><div><h2 class="section-title">Thi thử &amp; Luyện tập tự do</h2><div class="section-subtitle">Đề chuẩn 40 câu / 60 phút, trộn câu &amp; phương án, tự lưu khôi phục khi tắt máy</div></div></div>
+          <div class="mode-tabs" role="tablist">
+            <button class="mode-tab ${uiState.mockTab === "exam" ? "active" : ""}" data-mock-tab="exam">⏱ Thi thử chuẩn (40 câu · 60 phút)${progress.activeMockExam ? " ●" : ""}</button>
+            <button class="mode-tab ${uiState.mockTab === "free" ? "active" : ""}" data-mock-tab="free">🎯 Luyện tập tự do</button>
+            <button class="mode-tab ${uiState.mockTab === "history" ? "active" : ""}" data-mock-tab="history">📋 Lịch sử thi thử (${progress.mockHistory.length})</button>
+          </div>
+          <div id="mockTabContainer"></div>
+        `;
+        root.querySelectorAll("[data-mock-tab]").forEach((btn) => btn.addEventListener("click", () => { uiState.mockTab = btn.dataset.mockTab; render(); }));
+        const container = document.getElementById("mockTabContainer");
+        if (uiState.mockTab === "exam") renderMockExamTab(container);
+        else if (uiState.mockTab === "free") renderFreePracticeTab(container);
+        else renderMockHistoryTab(container);
+      }
+
+      function renderMockExamTab(container) {
+        const exam = progress.activeMockExam;
+        if (!exam) {
+          const totalAvail = CHAPTERS.reduce((s, c) => s + c.questions.length, 0);
+          const loadedChs = CHAPTERS.filter((c) => c.questions.length > 0);
+          container.innerHTML = `
+            <div class="card" style="max-width:760px; margin:0 auto;">
+              <h3 style="font-size:20px; font-weight:800; margin-bottom:10px;">Bắt đầu đề Thi thử mới</h3>
+              <p class="section-subtitle" style="margin-bottom:16px;">Đề thi rút ngẫu nhiên <strong>${Math.min(MOCK_DEFAULT_QUESTIONS, totalAvail)} câu hỏi</strong> trong thời gian <strong>${MOCK_DEFAULT_MINUTES} phút</strong>, trộn thứ tự câu và trộn phương án.</p>
+              <div class="status-row"><span>Ngân hàng câu hỏi hiện có</span><strong>${totalAvail} câu (${loadedChs.length}/9 chương đã nạp)</strong></div>
+              <div class="status-row"><span>Phân bổ trọng số chương</span><strong>${progress.mockWeights ? "Tùy chỉnh trong Cài đặt" : "Mặc định theo số câu có sẵn"}</strong></div>
+              <div class="status-row" style="border-bottom:none;"><span>Tự động khôi phục khi tắt tab/máy</span><strong>✅ Lưu kép localStorage + IndexedDB</strong></div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+                <button class="btn btn-gold" id="startNewMockBtn" ${totalAvail === 0 ? "disabled" : ""}>🚀 Bắt đầu làm bài ngay</button>
+                <button class="btn btn-outline" id="goWeightSettingsBtn">⚙️ Chỉnh trọng số chương</button>
+              </div>
+            </div>
+          `;
+          document.getElementById("startNewMockBtn").addEventListener("click", () => {
+            const newExam = generateMockExam(MOCK_DEFAULT_QUESTIONS, MOCK_DEFAULT_MINUTES);
+            if (!newExam) { showToast("Chưa có câu hỏi nào để tạo đề.", true); return; }
+            progress.activeMockExam = newExam;
+            saveProgressNow(false);
+            startMockTimer();
+            render();
+            showToast("Đã khởi tạo đề thi " + newExam.totalQuestions + " câu.");
+          });
+          document.getElementById("goWeightSettingsBtn").addEventListener("click", () => { uiState.view = "settings"; render(); });
+          return;
+        }
+
+        const remainingMs = exam.endTime - Date.now();
+        if (remainingMs <= 0) { handleAutoExpireMock(); return; }
+        startMockTimer();
+
+        const idx = Math.min(Math.max(0, exam.currentIndex || 0), exam.items.length - 1);
+        exam.currentIndex = idx;
+        const item = exam.items[idx];
+        const selected = exam.userAnswers[idx] || [];
+        const isFlagged = Boolean(exam.flagged[idx]);
+        const answeredCount = Object.values(exam.userAnswers).filter((a) => Array.isArray(a) && a.length > 0).length;
+        const isMulti = item.type === "multi" || item.correct.length > 1;
+        const remSec = Math.ceil(remainingMs / 1000);
+        const timerClass = remSec <= 300 ? "danger" : (remSec <= 600 ? "warn" : "");
+
+        const optionsHtml = item.options.map((opt) => `<button class="option-btn ${selected.includes(opt.key) ? "selected" : ""}" data-mock-opt="${opt.key}"><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></button>`).join("");
+        const navGridHtml = exam.items.map((_, i) => {
+          const hasAns = Array.isArray(exam.userAnswers[i]) && exam.userAnswers[i].length > 0;
+          const cls = ["q-cell", hasAns ? "answered" : "", i === idx ? "current" : "", exam.flagged[i] ? "flagged" : ""].filter(Boolean).join(" ");
+          return `<button class="${cls}" data-mock-jump="${i}">${i + 1}</button>`;
+        }).join("");
+
+        container.innerHTML = `
+          ${exam.compensationNote ? `<div class="exp-tip" style="margin-bottom:14px;">ℹ️ ${escapeHtml(exam.compensationNote)}</div>` : ""}
+          <div class="exam-sticky-bar">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div class="timer-pill ${timerClass}" id="mockTimerDisplay">⏱ ${formatDurationMMSS(remSec)}</div>
+              <span class="badge">Đã làm: ${answeredCount} / ${exam.totalQuestions}</span>
+              <span class="badge badge-gold">Xem lại: ${Object.values(exam.flagged).filter(Boolean).length}</span>
+            </div>
+            <button class="btn btn-gold" id="submitMockBtn">📤 Nộp bài</button>
+          </div>
+          <div class="exam-layout">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;"><span class="badge">Câu ${idx + 1} / ${exam.totalQuestions}</span><span class="badge">Chương ${item.chapter}</span>${isMulti ? `<span class="badge badge-gold">Chọn nhiều đáp án</span>` : ""}</div>
+                <button class="btn btn-sm ${isFlagged ? "btn-gold" : "btn-outline"}" id="mockFlagBtn">${isFlagged ? "🚩 Đã đánh dấu xem lại" : "🏳 Đánh dấu xem lại"}</button>
+              </div>
+              <div class="question-text">${escapeHtml(item.question)}</div>
+              <div class="options-list">${optionsHtml}</div>
+              <div class="quiz-nav">
+                <button class="btn btn-outline" id="mockPrevBtn" ${idx === 0 ? "disabled" : ""}>← Câu trước</button>
+                <button class="btn btn-primary" id="mockNextBtn" ${idx >= exam.items.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+              </div>
+              <div class="shortcut-hint">Phím tắt: A / B / C / D chọn đáp án · ← / → chuyển câu · F đánh dấu xem lại</div>
+            </div>
+            <aside class="card nav-grid-card">
+              <div style="font-weight:700; font-size:14.5px;">Bảng điều hướng câu hỏi</div>
+              <div class="q-grid">${navGridHtml}</div>
+              <div class="legend-row">
+                <span><span class="legend-dot" style="background:var(--navy-800);"></span>Đã làm</span>
+                <span><span class="legend-dot" style="background:var(--bg-surface); border:1px solid var(--border-color);"></span>Chưa làm</span>
+                <span><span class="legend-dot" style="background:var(--gold-500); border-radius:50%;"></span>Xem lại</span>
+              </div>
+            </aside>
+          </div>
+        `;
+
+        container.querySelectorAll("[data-mock-opt]").forEach((btn) => btn.addEventListener("click", () => selectMockOption(idx, btn.dataset.mockOpt, isMulti)));
+        container.querySelectorAll("[data-mock-jump]").forEach((btn) => btn.addEventListener("click", () => { exam.currentIndex = Number(btn.dataset.mockJump); saveProgressNow(true); render(); }));
+        document.getElementById("mockFlagBtn").addEventListener("click", () => { if (exam.flagged[idx]) delete exam.flagged[idx]; else exam.flagged[idx] = true; saveProgressNow(true); render(); });
+        document.getElementById("mockPrevBtn").addEventListener("click", () => { if (idx > 0) { exam.currentIndex = idx - 1; saveProgressNow(true); render(); } });
+        document.getElementById("mockNextBtn").addEventListener("click", () => { if (idx < exam.items.length - 1) { exam.currentIndex = idx + 1; saveProgressNow(true); render(); } });
+        document.getElementById("submitMockBtn").addEventListener("click", () => {
+          const blankCount = exam.totalQuestions - answeredCount;
+          const flagCount = Object.values(exam.flagged).filter(Boolean).length;
+          openModal({
+            title: "Xác nhận nộp bài thi thử?",
+            body: "Đã làm: " + answeredCount + "/" + exam.totalQuestions + " câu.\nChưa làm (bỏ trống): " + blankCount + " câu.\nĐang đánh dấu xem lại: " + flagCount + " câu.",
+            actions: [
+              { label: "Quay lại làm tiếp", className: "btn-outline" },
+              { label: "Nộp bài ngay", className: "btn-gold", onClick: () => { const attempt = submitMockExam(false, false); uiState.mockTab = "history"; uiState.reviewAttemptId = attempt.id; uiState.reviewFilter = "all"; render(); } }
+            ]
+          });
+        });
+      }
+
+      function selectMockOption(idx, key, isMulti) {
+        const exam = progress.activeMockExam;
+        if (!exam) return;
+        if (isMulti) {
+          const cur = Array.isArray(exam.userAnswers[idx]) ? exam.userAnswers[idx].slice() : [];
+          const pos = cur.indexOf(key);
+          if (pos >= 0) cur.splice(pos, 1);
+          else cur.push(key);
+          exam.userAnswers[idx] = cur.sort();
+        } else {
+          exam.userAnswers[idx] = [key];
+        }
+        saveProgressNow(true);
+        render();
+      }
+
+      function renderMockReview(root, attempt) {
+        const filtered = attempt.items.map((item, idx) => {
+          const sel = attempt.userAnswers[idx] || [];
+          const isBlank = sel.length === 0;
+          const isCorrect = !isBlank && sel.slice().sort().join(",") === item.correct.slice().sort().join(",");
+          const isFlagged = Boolean(attempt.flagged && attempt.flagged[idx]);
+          return { item, idx, sel, isBlank, isCorrect, isFlagged };
+        }).filter((row) => {
+          if (uiState.reviewFilter === "correct") return row.isCorrect;
+          if (uiState.reviewFilter === "wrong") return !row.isBlank && !row.isCorrect;
+          if (uiState.reviewFilter === "blank") return row.isBlank;
+          if (uiState.reviewFilter === "flagged") return row.isFlagged;
+          return true;
+        });
+
+        const chapterRowsHtml = attempt.chapterBreakdown.map((c) => `<tr><td>Chương ${c.chapterId}: ${escapeHtml(c.name)}</td><td><strong>${c.correct} / ${c.total}</strong></td><td>${c.total > 0 ? Math.round((c.correct / c.total) * 100) : 0}%</td><td><strong>${c.score10} / 10</strong></td></tr>`).join("");
+        const reviewItemsHtml = filtered.map((row) => {
+          const optsHtml = row.item.options.map((opt) => {
+            let cls = "option-btn";
+            if (row.item.correct.includes(opt.key)) cls += " is-correct";
+            else if (row.sel.includes(opt.key)) cls += " is-wrong";
+            return `<div class="${cls}" style="cursor:default;"><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></div>`;
+          }).join("");
+          return `<article class="card review-item"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><div style="display:flex; gap:8px; flex-wrap:wrap;"><span class="badge">Câu ${row.idx + 1} / ${attempt.totalQuestions}</span><span class="badge">Chương ${row.item.chapter}</span>${row.isFlagged ? `<span class="badge badge-gold">🚩 Xem lại</span>` : ""}</div><span class="badge ${row.isBlank ? "" : (row.isCorrect ? "badge-success" : "badge-danger")}">${row.isBlank ? "Bỏ trống" : (row.isCorrect ? "Đúng" : "Sai")}</span></div><div class="question-text">${escapeHtml(row.item.question)}</div><div class="options-list">${optsHtml}</div>${renderMappedExplanationHtml(row.item, row.sel, row.isCorrect)}</article>`;
+        }).join("");
+
+        root.innerHTML = `
+          <div style="margin-bottom:14px;"><button class="btn btn-outline btn-sm" id="backFromReviewBtn">← Quay lại Thi thử / Lịch sử</button></div>
+          <section class="score-hero">
+            <div><div style="font-size:13px; color:#b7ccf0; margin-bottom:4px;">Nộp lúc ${escapeHtml(new Date(attempt.submittedAt).toLocaleString("vi-VN"))} ${attempt.autoSubmitted ? "· (Tự động nộp khi hết giờ)" : ""}</div><h2 style="font-size:24px; font-weight:800;">Kết quả bài Thi thử</h2><div style="color:#d6e4fb; margin-top:6px;">Thời gian: <strong>${escapeHtml(formatDurationVietnamese(attempt.durationSec))}</strong> · Đúng: <strong>${attempt.correctCount}</strong> · Sai: <strong>${attempt.wrongCount}</strong> · Bỏ trống: <strong>${attempt.blankCount}</strong></div></div>
+            <div style="text-align:right;"><div class="score-big">${attempt.score10} <span style="font-size:20px; color:#fff;">/ 10</span></div><div style="font-size:13px; color:#b7ccf0;">${attempt.wrongCount > 0 ? attempt.wrongCount + " câu sai đã lưu vào Sổ lỗi sai" : "Xuất sắc, không sai câu nào!"}</div></div>
+          </section>
+          ${attempt.compensationNote ? `<div class="exp-tip" style="margin-bottom:16px;">ℹ️ ${escapeHtml(attempt.compensationNote)}</div>` : ""}
+          <section class="card" style="margin-bottom:20px;"><h3 style="font-size:17px; font-weight:700; margin-bottom:10px;">Điểm chi tiết theo từng chương</h3><div class="theory-table-wrap"><table class="theory-table"><thead><tr><th>Chương</th><th>Số câu đúng</th><th>Tỷ lệ</th><th>Điểm thang 10</th></tr></thead><tbody>${chapterRowsHtml}</tbody></table></div></section>
+          <div class="filter-bar"><h3 style="font-size:18px; font-weight:800;">Xem lại toàn bộ ${attempt.totalQuestions} câu</h3><div class="filter-pills"><button class="pill ${uiState.reviewFilter === "all" ? "active" : ""}" data-rev-filter="all">Tất cả (${attempt.totalQuestions})</button><button class="pill ${uiState.reviewFilter === "correct" ? "active" : ""}" data-rev-filter="correct">Đúng (${attempt.correctCount})</button><button class="pill ${uiState.reviewFilter === "wrong" ? "active" : ""}" data-rev-filter="wrong">Sai (${attempt.wrongCount})</button><button class="pill ${uiState.reviewFilter === "blank" ? "active" : ""}" data-rev-filter="blank">Bỏ trống (${attempt.blankCount})</button><button class="pill ${uiState.reviewFilter === "flagged" ? "active" : ""}" data-rev-filter="flagged">Xem lại (${Object.values(attempt.flagged || {}).filter(Boolean).length})</button></div></div>
+          ${filtered.length ? reviewItemsHtml : `<div class="card placeholder-box"><p>Không có câu nào trong bộ lọc này.</p></div>`}
+        `;
+        document.getElementById("backFromReviewBtn").addEventListener("click", () => { uiState.reviewAttemptId = null; render(); });
+        root.querySelectorAll("[data-rev-filter]").forEach((btn) => btn.addEventListener("click", () => { uiState.reviewFilter = btn.dataset.revFilter; render(); }));
+      }
+
+      function renderFreePracticeTab(container) {
+        const session = progress.activeFreePractice;
+        if (!session) {
+          const checkboxesHtml = CHAPTERS.map((ch) => {
+            const hasQ = ch.questions.length > 0;
+            const checked = uiState.freeConfigChapters.includes(ch.id) && hasQ;
+            return `<label class="checkbox-item" style="${hasQ ? "" : "opacity:0.55;"}"><input type="checkbox" data-free-ch="${ch.id}" ${checked ? "checked" : ""} ${hasQ ? "" : "disabled"} /><span>Ch.${ch.id}: ${escapeHtml(ch.name)} <strong>(${ch.questions.length})</strong></span></label>`;
+          }).join("");
+          const selectedPoolCount = CHAPTERS.filter((c) => uiState.freeConfigChapters.includes(c.id)).reduce((s, c) => s + c.questions.length, 0);
+
+          container.innerHTML = `
+            <div class="card" style="max-width:860px; margin:0 auto;">
+              <h3 style="font-size:20px; font-weight:800; margin-bottom:6px;">Luyện tập tự do</h3>
+              <p class="section-subtitle" style="margin-bottom:16px;">Không giới hạn thời gian, tự chọn chương và số câu hỏi, chấm và hiện giải thích ngay.</p>
+              <label style="font-weight:700; font-size:14px; display:block; margin-bottom:6px;">Chọn chương muốn luyện:</label>
+              <div class="checkbox-grid">${checkboxesHtml}</div>
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:16px;">
+                <label style="font-weight:700; font-size:14px;">Số lượng câu hỏi:</label>
+                <input type="number" id="freeCountInput" class="form-input" min="1" max="${Math.max(1, selectedPoolCount)}" value="${Math.min(uiState.freeConfigCount, Math.max(1, selectedPoolCount))}" style="width:100px;" />
+                <span style="font-size:13px; color:var(--text-muted);">(Tối đa ${selectedPoolCount} câu)</span>
+              </div>
+              <div style="margin-top:18px;"><button class="btn btn-primary" id="startFreePracticeBtn" ${selectedPoolCount === 0 ? "disabled" : ""}>🎯 Bắt đầu luyện tập tự do</button></div>
+            </div>
+          `;
+          container.querySelectorAll("[data-free-ch]").forEach((cb) => cb.addEventListener("change", () => {
+            const cid = Number(cb.dataset.freeCh);
+            if (cb.checked) { if (!uiState.freeConfigChapters.includes(cid)) uiState.freeConfigChapters.push(cid); }
+            else uiState.freeConfigChapters = uiState.freeConfigChapters.filter((id) => id !== cid);
+            render();
+          }));
+          document.getElementById("freeCountInput").addEventListener("change", (e) => { uiState.freeConfigCount = Math.max(1, Number(e.target.value) || 10); });
+          document.getElementById("startFreePracticeBtn").addEventListener("click", () => {
+            const pool = CHAPTERS.filter((c) => uiState.freeConfigChapters.includes(c.id)).reduce((acc, c) => acc.concat(c.questions), []);
+            const count = Math.min(Math.max(1, Number(document.getElementById("freeCountInput").value) || 10), pool.length);
+            progress.activeFreePractice = { id: "free-" + Date.now(), items: shuffleArray(pool).slice(0, count).map((q) => buildShuffledQuestionItem(q)), answers: {}, currentIndex: 0 };
+            uiState.freeMultiSelection = [];
+            saveProgressNow(true);
+            render();
+          });
+          return;
+        }
+
+        const idx = Math.min(Math.max(0, session.currentIndex || 0), session.items.length - 1);
+        session.currentIndex = idx;
+        const item = session.items[idx];
+        const ansRec = session.answers[idx] || null;
+        const isMulti = item.type === "multi" || item.correct.length > 1;
+        const doneCount = Object.keys(session.answers).length;
+        const correctCount = Object.values(session.answers).filter((a) => a.isCorrect).length;
+
+        const optionsHtml = item.options.map((opt) => {
+          let cls = "option-btn";
+          if (ansRec) {
+            if (item.correct.includes(opt.key)) cls += " is-correct";
+            else if (ansRec.selected.includes(opt.key)) cls += " is-wrong";
+          } else if (isMulti && uiState.freeMultiSelection.includes(opt.key)) cls += " selected";
+          return `<button class="${cls}" data-free-opt="${opt.key}" ${ansRec ? "disabled" : ""}><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></button>`;
+        }).join("");
+
+        container.innerHTML = `
+          <div class="quiz-card">
+            <div class="filter-bar">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;"><span class="badge">Luyện tập tự do</span><span class="badge badge-success">Đúng: ${correctCount} / ${doneCount}</span><span class="badge">Câu ${idx + 1} / ${session.items.length}</span></div>
+              <button class="btn btn-outline btn-sm" id="endFreePracticeBtn">Kết thúc &amp; Tạo phiên mới</button>
+            </div>
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><span class="badge">Chương ${item.chapter}</span><button class="btn btn-sm ${progress.bookmarks[item.qId] ? "btn-gold" : "btn-outline"}" id="freeBookmarkBtn">${progress.bookmarks[item.qId] ? "★ Đã đánh dấu câu khó" : "☆ Đánh dấu câu khó"}</button></div>
+              <div class="question-text">${escapeHtml(item.question)}</div>
+              <div class="options-list">${optionsHtml}</div>
+              ${isMulti && !ansRec ? `<div style="margin-top:14px;"><button class="btn btn-primary" id="freeSubmitMultiBtn" ${uiState.freeMultiSelection.length === 0 ? "disabled" : ""}>Kiểm tra đáp án</button></div>` : ""}
+              ${ansRec ? renderMappedExplanationHtml(item, ansRec.selected, ansRec.isCorrect) : ""}
+              <div class="quiz-nav">
+                <button class="btn btn-outline" id="freePrevBtn" ${idx === 0 ? "disabled" : ""}>← Câu trước</button>
+                <button class="btn btn-primary" id="freeNextBtn" ${idx >= session.items.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+              </div>
+            </div>
+          </div>
+        `;
+        container.querySelectorAll("[data-free-opt]").forEach((btn) => btn.addEventListener("click", () => {
+          const key = btn.dataset.freeOpt;
+          if (isMulti) {
+            const p = uiState.freeMultiSelection.indexOf(key);
+            if (p >= 0) uiState.freeMultiSelection.splice(p, 1);
+            else uiState.freeMultiSelection.push(key);
+            render();
+          } else finalizeFreeAnswer(idx, item, [key]);
+        }));
+        const freeMultiBtn = document.getElementById("freeSubmitMultiBtn");
+        if (freeMultiBtn) freeMultiBtn.addEventListener("click", () => { if (uiState.freeMultiSelection.length > 0) finalizeFreeAnswer(idx, item, uiState.freeMultiSelection.slice().sort()); });
+        document.getElementById("freeBookmarkBtn").addEventListener("click", () => toggleBookmark(item.qId));
+        document.getElementById("freePrevBtn").addEventListener("click", () => { if (idx > 0) { session.currentIndex = idx - 1; uiState.freeMultiSelection = []; saveProgressNow(true); render(); } });
+        document.getElementById("freeNextBtn").addEventListener("click", () => { if (idx < session.items.length - 1) { session.currentIndex = idx + 1; uiState.freeMultiSelection = []; saveProgressNow(true); render(); } });
+        document.getElementById("endFreePracticeBtn").addEventListener("click", () => { progress.activeFreePractice = null; uiState.freeMultiSelection = []; saveProgressNow(true); render(); });
+      }
+
+      function finalizeFreeAnswer(idx, item, selectedKeys) {
+        const session = progress.activeFreePractice;
+        if (!session) return;
+        const isCorrect = selectedKeys.slice().sort().join(",") === item.correct.slice().sort().join(",");
+        session.answers[idx] = { selected: selectedKeys, isCorrect };
+        logDailyActivity("questions", 1);
+        if (isCorrect) recordCorrectOnMistake(item.qId);
+        else recordMistake(item.qId, item.chapter);
+        uiState.freeMultiSelection = [];
+        saveProgressNow(true);
+        render();
+      }
+
+      function renderMockHistoryTab(container) {
+        if (!progress.mockHistory.length) {
+          container.innerHTML = `<div class="card placeholder-box"><div class="placeholder-icon">📋</div><h3>Chưa có lịch sử thi thử</h3><p class="section-subtitle" style="margin-top:6px;">Hoàn thành một đề thi thử để lưu điểm số và xem lại chi tiết.</p></div>`;
+          return;
+        }
+        const rowsHtml = progress.mockHistory.map((a, i) => `
+          <tr>
+            <td>#${progress.mockHistory.length - i}</td>
+            <td>${escapeHtml(new Date(a.submittedAt).toLocaleString("vi-VN"))}${a.autoSubmitted ? " <span class='badge badge-warn'>Hết giờ</span>" : ""}</td>
+            <td><strong style="font-size:16px; color:var(--blue-600);">${a.score10} / 10</strong></td>
+            <td>${a.correctCount} đúng · ${a.wrongCount} sai · ${a.blankCount} trống</td>
+            <td>${escapeHtml(formatDurationVietnamese(a.durationSec))}</td>
+            <td><button class="btn btn-primary btn-sm" data-open-review="${a.id}">Xem lại</button></td>
+          </tr>
+        `).join("");
+        container.innerHTML = `<div class="card"><h3 style="font-size:18px; font-weight:800; margin-bottom:12px;">Danh sách các lần thi thử (${progress.mockHistory.length})</h3><div class="theory-table-wrap"><table class="theory-table"><thead><tr><th>Lần</th><th>Ngày giờ nộp</th><th>Điểm</th><th>Chi tiết</th><th>Thời gian</th><th>Hành động</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+        container.querySelectorAll("[data-open-review]").forEach((btn) => btn.addEventListener("click", () => { uiState.reviewAttemptId = btn.dataset.openReview; uiState.reviewFilter = "all"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+      }
+
+      /* =========================================================
+         8.4. GIAI ĐOẠN 4: SỔ LỖI SAI (TỰ GOM + LÀM LẠI TẬP TRUNG)
+         ========================================================= */
+      function getFilteredMistakeIds() {
+        return getCombinedMistakeBookIds().filter((qId) => {
+          const q = QUESTION_MAP[qId];
+          if (!q) return false;
+          if (uiState.mistakeChapterFilter !== "all" && String(q.chapter) !== uiState.mistakeChapterFilter) return false;
+          const m = progress.mistakeBook[qId];
+          const b = Boolean(progress.bookmarks[qId]);
+          if (uiState.mistakeTypeFilter === "wrong") return Boolean(m);
+          if (uiState.mistakeTypeFilter === "bookmarked") return b;
+          if (uiState.mistakeTypeFilter === "ready") return Boolean(m && m.consecutiveCorrect >= 2);
+          return true;
+        });
+      }
+
+      function removeFromMistakeBook(qId) {
+        delete progress.mistakeBook[qId];
+        delete progress.bookmarks[qId];
+        saveProgressNow(true);
+        showToast("Đã gỡ câu hỏi khỏi Sổ lỗi sai.");
+        render();
+      }
+
+      function renderMistakeBookPage(root) {
+        // Nếu đang ở chế độ Làm lại tập trung
+        if (uiState.mistakeDrill) {
+          renderMistakeDrillMode(root);
+          return;
+        }
+
+        const allIds = getCombinedMistakeBookIds();
+        const filteredIds = getFilteredMistakeIds();
+        const readyCount = allIds.filter((id) => progress.mistakeBook[id] && progress.mistakeBook[id].consecutiveCorrect >= 2).length;
+        const wrongOnlyCount = allIds.filter((id) => Boolean(progress.mistakeBook[id])).length;
+        const bmOnlyCount = allIds.filter((id) => Boolean(progress.bookmarks[id])).length;
+
+        const chapterSelectOpts = `<option value="all">Tất cả 9 chương</option>` + CHAPTERS.map((c) => `<option value="${c.id}" ${uiState.mistakeChapterFilter === String(c.id) ? "selected" : ""}>Chương ${c.id}: ${escapeHtml(c.name)}</option>`).join("");
+
+        const listHtml = filteredIds.map((qId) => {
+          const q = QUESTION_MAP[qId];
+          const m = progress.mistakeBook[qId];
+          const b = Boolean(progress.bookmarks[qId]);
+          const streakCorrect = m ? (m.consecutiveCorrect || 0) : 0;
+          const readyToRemove = m && streakCorrect >= 2;
+
+          return `
+            <article class="card mistake-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <span class="badge">Chương ${q.chapter}</span>
+                  ${m ? `<span class="badge badge-danger">Sai ${m.count} lần</span>` : ""}
+                  ${m ? `<span class="badge ${readyToRemove ? "badge-success" : ""}">Đúng liên tiếp: ${streakCorrect}/2</span>` : ""}
+                  ${b ? `<span class="badge badge-gold">★ Đã đánh dấu</span>` : ""}
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-outline btn-sm" data-drill-single="${qId}">Làm lại câu này</button>
+                  <button class="btn ${readyToRemove ? "btn-success" : "btn-outline"} btn-sm" data-remove-mistake="${qId}">
+                    ${readyToRemove ? "✓ Gỡ khỏi sổ (đủ 2 lần đúng)" : "Gỡ thủ công"}
+                  </button>
+                </div>
+              </div>
+              <div style="font-size:15.5px; font-weight:600;">${escapeHtml(q.question)}</div>
+              <div style="font-size:12.5px; color:var(--text-muted);">Nguồn: ${escapeHtml(q.source || "")}</div>
+            </article>
+          `;
+        }).join("");
+
+        root.innerHTML = `
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Sổ lỗi sai &amp; Câu đánh dấu</h2>
+              <div class="section-subtitle">Tự động gom câu làm sai từ luyện chương và thi thử. Làm đúng liên tiếp 2 lần để gỡ khỏi sổ!</div>
+            </div>
+            <button class="btn btn-gold" id="startMistakeDrillBtn" ${filteredIds.length === 0 ? "disabled" : ""}>🎯 Làm lại tập trung (${filteredIds.length} câu)</button>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-pills">
+              <button class="pill ${uiState.mistakeTypeFilter === "all" ? "active" : ""}" data-m-type="all">Tất cả (${allIds.length})</button>
+              <button class="pill ${uiState.mistakeTypeFilter === "wrong" ? "active" : ""}" data-m-type="wrong">Làm sai (${wrongOnlyCount})</button>
+              <button class="pill ${uiState.mistakeTypeFilter === "bookmarked" ? "active" : ""}" data-m-type="bookmarked">Đã đánh dấu (${bmOnlyCount})</button>
+              <button class="pill ${uiState.mistakeTypeFilter === "ready" ? "active" : ""}" data-m-type="ready">Sẵn sàng gỡ (${readyCount})</button>
+            </div>
+            <select id="mistakeChapterSelect" class="form-input">${chapterSelectOpts}</select>
+          </div>
+
+          ${filteredIds.length ? listHtml : `
+            <div class="card placeholder-box">
+              <div class="placeholder-icon">🌟</div>
+              <h3>Sổ lỗi sai đang trống ở bộ lọc này</h3>
+              <p class="section-subtitle" style="margin-top:6px;">Các câu làm sai khi luyện chương, thi thử hoặc câu bạn bấm "Đánh dấu câu khó" sẽ tự động xuất hiện tại đây.</p>
+            </div>
+          `}
+        `;
+
+        root.querySelectorAll("[data-m-type]").forEach((btn) => btn.addEventListener("click", () => { uiState.mistakeTypeFilter = btn.dataset.mType; render(); }));
+        document.getElementById("mistakeChapterSelect").addEventListener("change", (e) => { uiState.mistakeChapterFilter = e.target.value; render(); });
+        document.getElementById("startMistakeDrillBtn").addEventListener("click", () => {
+          uiState.mistakeDrill = { qIds: shuffleArray(filteredIds), index: 0, answered: {}, multiSel: [] };
+          render();
+        });
+        root.querySelectorAll("[data-drill-single]").forEach((btn) => btn.addEventListener("click", () => {
+          uiState.mistakeDrill = { qIds: [btn.dataset.drillSingle], index: 0, answered: {}, multiSel: [] };
+          render();
+        }));
+        root.querySelectorAll("[data-remove-mistake]").forEach((btn) => btn.addEventListener("click", () => removeFromMistakeBook(btn.dataset.removeMistake)));
+      }
+
+      function renderMistakeDrillMode(root) {
+        const drill = uiState.mistakeDrill;
+        if (!drill || !drill.qIds.length) { uiState.mistakeDrill = null; render(); return; }
+        const idx = Math.min(Math.max(0, drill.index), drill.qIds.length - 1);
+        drill.index = idx;
+        const qId = drill.qIds[idx];
+        const q = QUESTION_MAP[qId];
+        if (!q) { uiState.mistakeDrill = null; render(); return; }
+
+        const rec = drill.answered[idx] || null;
+        const m = progress.mistakeBook[qId];
+        const streakCorrect = m ? (m.consecutiveCorrect || 0) : 0;
+        const isMulti = q.type === "multi" || q.correct.length > 1;
+
+        const optionsHtml = q.options.map((opt) => {
+          let cls = "option-btn";
+          if (rec) {
+            if (q.correct.includes(opt.key)) cls += " is-correct";
+            else if (rec.selected.includes(opt.key)) cls += " is-wrong";
+          } else if (isMulti && drill.multiSel.includes(opt.key)) cls += " selected";
+          return `<button class="${cls}" data-drill-opt="${opt.key}" ${rec ? "disabled" : ""}><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></button>`;
+        }).join("");
+
+        let expHtml = "";
+        if (rec) {
+          const fakeItem = { qId: q.id, correct: q.correct, options: q.options.map((o) => ({ key: o.key, origKey: o.key, text: o.text })) };
+          expHtml = renderMappedExplanationHtml(fakeItem, rec.selected, rec.isCorrect);
+        }
+
+        const canRemoveNow = m && streakCorrect >= 2;
+
+        root.innerHTML = `
+          <div class="quiz-card">
+            <div class="filter-bar">
+              <button class="btn btn-outline btn-sm" id="exitDrillBtn">← Quay lại danh sách Sổ lỗi sai</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <span class="badge">Làm lại tập trung: ${idx + 1} / ${drill.qIds.length}</span>
+                <span class="badge">Chương ${q.chapter}</span>
+                ${m ? `<span class="badge ${canRemoveNow ? "badge-success" : "badge-gold"}">Đúng liên tiếp: ${streakCorrect}/2</span>` : ""}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="question-text">${escapeHtml(q.question)}</div>
+              <div class="options-list">${optionsHtml}</div>
+              ${isMulti && !rec ? `<div style="margin-top:14px;"><button class="btn btn-primary" id="drillSubmitMultiBtn" ${drill.multiSel.length === 0 ? "disabled" : ""}>Kiểm tra đáp án</button></div>` : ""}
+              ${expHtml}
+
+              ${rec && canRemoveNow ? `
+                <div class="exp-tip" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--success-bg); border-color:var(--success-border); color:var(--success-text);">
+                  <span>🎉 Bạn đã làm đúng liên tiếp <strong>${streakCorrect} lần</strong> câu này!</span>
+                  <button class="btn btn-success btn-sm" id="drillRemoveNowBtn">✓ Gỡ khỏi Sổ lỗi sai</button>
+                </div>
+              ` : ""}
+
+              <div class="quiz-nav">
+                <button class="btn btn-outline" id="drillPrevBtn" ${idx === 0 ? "disabled" : ""}>← Câu trước</button>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-outline btn-sm" id="drillManualRemoveBtn">Gỡ thủ công</button>
+                  <button class="btn btn-primary" id="drillNextBtn" ${idx >= drill.qIds.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("exitDrillBtn").addEventListener("click", () => { uiState.mistakeDrill = null; render(); });
+        root.querySelectorAll("[data-drill-opt]").forEach((btn) => btn.addEventListener("click", () => {
+          const k = btn.dataset.drillOpt;
+          if (isMulti) {
+            const p = drill.multiSel.indexOf(k);
+            if (p >= 0) drill.multiSel.splice(p, 1);
+            else drill.multiSel.push(k);
+            render();
+          } else submitDrillAnswer(idx, q, [k]);
+        }));
+        const multiBtn = document.getElementById("drillSubmitMultiBtn");
+        if (multiBtn) multiBtn.addEventListener("click", () => { if (drill.multiSel.length > 0) submitDrillAnswer(idx, q, drill.multiSel.slice().sort()); });
+
+        const rmNow = document.getElementById("drillRemoveNowBtn");
+        if (rmNow) rmNow.addEventListener("click", () => {
+          removeFromMistakeBook(qId);
+          drill.qIds.splice(idx, 1);
+          if (!drill.qIds.length) uiState.mistakeDrill = null;
+          render();
+        });
+        document.getElementById("drillManualRemoveBtn").addEventListener("click", () => {
+          removeFromMistakeBook(qId);
+          drill.qIds.splice(idx, 1);
+          if (!drill.qIds.length) uiState.mistakeDrill = null;
+          render();
+        });
+        document.getElementById("drillPrevBtn").addEventListener("click", () => { if (idx > 0) { drill.index = idx - 1; drill.multiSel = []; render(); } });
+        document.getElementById("drillNextBtn").addEventListener("click", () => { if (idx < drill.qIds.length - 1) { drill.index = idx + 1; drill.multiSel = []; render(); } });
+      }
+
+      function submitDrillAnswer(idx, q, selectedKeys) {
+        const drill = uiState.mistakeDrill;
+        if (!drill) return;
+        const isCorrect = q.correct.slice().sort().join(",") === selectedKeys.slice().sort().join(",");
+        drill.answered[idx] = { selected: selectedKeys, isCorrect };
+        drill.multiSel = [];
+        logDailyActivity("questions", 1);
+        if (isCorrect) recordCorrectOnMistake(q.id);
+        else recordMistake(q.id, q.chapter);
+        saveProgressNow(true);
+        render();
+      }
+
+      /* =========================================================
+         8.5. GIAI ĐOẠN 4: DASHBOARD THỐNG KÊ & GỢI Ý CHƯƠNG YẾU
+         ========================================================= */
+      function renderStatsPage(root) {
+        const g = getGlobalStats();
+        const streak = computeStudyStreak();
+        const weakRecs = getWeakChapterRecommendations();
+
+        const weakHtml = weakRecs.length ? weakRecs.map((r) => `
+          <div class="weak-item">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong>Chương ${r.chapter.id}: ${escapeHtml(r.chapter.name)}</strong>
+                <span class="badge badge-gold">${escapeHtml(r.badge)}</span>
+              </div>
+              <div style="font-size:13.5px; color:var(--text-secondary); margin-top:3px;">${escapeHtml(r.reason)}</div>
+            </div>
+            <button class="btn btn-primary btn-sm" data-goto-weak="${r.chapter.id}">Luyện ngay →</button>
+          </div>
+        `).join("") : `<div style="color:var(--success-text); font-weight:600; padding:10px 0;">✅ Các chương đã nạp đều đang có độ chính xác tốt và không còn lỗi sai tồn đọng!</div>`;
+
+        root.innerHTML = `
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Dashboard Thống kê học tập</h2>
+              <div class="section-subtitle">Theo dõi tổng tiến độ, độ chính xác từng chương, xu hướng điểm thi thử và chương yếu cần ưu tiên</div>
+            </div>
+          </div>
+
+          <section class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Tổng tiến độ câu hỏi</div>
+              <div class="kpi-value">${g.completionPct}%</div>
+              <div class="kpi-sub">${g.answeredQ}/${g.totalQ} câu · Lý thuyết: ${g.readTheoryCount}/${g.totalTheory}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Độ chính xác chung</div>
+              <div class="kpi-value">${g.accuracyPct}%</div>
+              <div class="kpi-sub">${g.correctQ} đúng · ${g.wrongQ} sai · ${g.knownFc}/${g.totalFc} thẻ thuộc</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Chuỗi ngày học liên tiếp</div>
+              <div class="kpi-value">🔥 ${streak.current} ngày</div>
+              <div class="kpi-sub">Kỷ lục dài nhất: ${streak.best} ngày</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Số câu đã làm hôm nay</div>
+              <div class="kpi-value">${streak.todayQuestions}</div>
+              <div class="kpi-sub">Ngày ${escapeHtml(getTodayKey())}</div>
+            </div>
+          </section>
+
+          <section class="charts-two-col">
+            <div class="card">
+              <h3 style="font-size:17px; font-weight:700;">Độ chính xác &amp; hoàn thành 9 chương</h3>
+              <div class="section-subtitle">So sánh trực quan giữa các chương</div>
+              <div class="chart-box"><canvas id="statsChapterChart"></canvas></div>
+            </div>
+            <div class="card">
+              <h3 style="font-size:17px; font-weight:700;">Biểu đồ điểm các lần Thi thử</h3>
+              <div class="section-subtitle">Thang điểm 10 theo thứ tự thời gian</div>
+              ${progress.mockHistory.length ? `<div class="chart-box"><canvas id="statsMockTrendChart"></canvas></div>` : `<div class="placeholder-box" style="padding:36px 12px;"><p class="section-subtitle">Chưa có bài thi thử nào để vẽ biểu đồ.</p><button class="btn btn-gold btn-sm" id="statsGoMockBtn" style="margin-top:12px;">Làm bài thi thử đầu tiên</button></div>`}
+            </div>
+          </section>
+
+          <section class="card">
+            <h3 style="font-size:18px; font-weight:800;">🎯 Gợi ý chương yếu cần ôn thêm</h3>
+            <div class="section-subtitle">Xếp hạng ưu tiên dựa trên độ chính xác và số câu sai tích lũy</div>
+            <div class="weak-list">${weakHtml}</div>
+          </section>
+        `;
+
+        renderChapterAccuracyChart("statsChapterChart");
+        if (progress.mockHistory.length) renderMockTrendChart("statsMockTrendChart");
+        const goMock = document.getElementById("statsGoMockBtn");
+        if (goMock) goMock.addEventListener("click", () => { uiState.view = "mock"; uiState.mockTab = "exam"; render(); });
+        root.querySelectorAll("[data-goto-weak]").forEach((btn) => btn.addEventListener("click", () => openChapter(Number(btn.dataset.gotoWeak), "quiz")));
+      }
+
+      function renderMockTrendChart(canvasId) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || typeof window.Chart === "undefined") return;
+        const isDark = progress.theme === "dark";
+        const textColor = isDark ? "#cbd5e1" : "#475569";
+        const gridColor = isDark ? "rgba(148,163,184,0.15)" : "rgba(15,23,42,0.08)";
+
+        const chronological = progress.mockHistory.slice().reverse();
+        const labels = chronological.map((a, i) => "Lần " + (i + 1) + " (" + new Date(a.submittedAt).toLocaleDateString("vi-VN") + ")");
+        const scores = chronological.map((a) => a.score10);
+
+        const chart = new window.Chart(canvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [{
+              label: "Điểm thi thử (/10)",
+              data: scores,
+              borderColor: "#eab308",
+              backgroundColor: "rgba(234, 179, 8, 0.18)",
+              tension: 0.25,
+              fill: true,
+              pointRadius: 5,
+              pointBackgroundColor: "#1d3f73"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 10, ticks: { color: textColor }, grid: { color: gridColor } },
+              x: { ticks: { color: textColor }, grid: { display: false } }
+            },
+            plugins: { legend: { labels: { color: textColor } } }
+          }
+        });
+        uiState.charts.push(chart);
+      }
+
+      /* =========================================================
+         8.6. TRANG CÀI ĐẶT HOÀN CHỈNH (GIAI ĐOẠN 4)
+         ========================================================= */
+      function renderSettings(root) {
+        refreshStorageEstimate().then(() => {
+          const el = document.getElementById("settingsQuotaVal");
+          if (el) el.textContent = storageStatus.quotaText;
+        });
+
+        const lastExportStr = progress.lastExportedAt ? new Date(progress.lastExportedAt).toLocaleString("vi-VN") : "Chưa xuất lần nào";
+        const lastUpdateStr = new Date(progress.updatedAt).toLocaleString("vi-VN");
+        const effWeights = getEffectiveWeights();
+        const g = getGlobalStats();
+
+        const weightInputsHtml = CHAPTERS.map((ch) => `
+          <div class="weight-row">
+            <span><strong>Ch.${ch.id}</strong> (${ch.questions.length} câu)</span>
+            <input type="number" class="form-input" min="0" max="100" data-weight-ch="${ch.id}" value="${effWeights[ch.id]}" />
+          </div>
+        `).join("");
+
+        root.innerHTML = `
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Cài đặt &amp; Quản lý dữ liệu</h2>
+              <div class="section-subtitle">Tùy chỉnh giao diện, trọng số thi thử, sao lưu JSON và giám sát dung lượng lưu trữ kép</div>
+            </div>
+          </div>
+
+          <div class="settings-grid" style="margin-bottom:18px;">
+            <div class="card">
+              <h3 style="font-size:17px; font-weight:700; margin-bottom:12px;">Giao diện &amp; Sao lưu dữ liệu</h3>
+              <div class="status-row" style="align-items:center;">
+                <span>Chế độ giao diện</span>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-sm ${progress.theme === "light" ? "btn-gold" : "btn-outline"}" id="setThemeLightBtn">☀️ Sáng</button>
+                  <button class="btn btn-sm ${progress.theme === "dark" ? "btn-gold" : "btn-outline"}" id="setThemeDarkBtn">🌙 Tối</button>
+                </div>
+              </div>
+              <p style="font-size:13.5px; color:var(--text-secondary); margin:12px 0 14px;">
+                Dữ liệu gắn theo ID ổn định của câu hỏi và lưu đủ tiến trình, lịch sử thi thử, sổ lỗi sai và chuỗi ngày học.
+              </p>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn btn-primary" id="settingsExportBtn">⬇️ Xuất JSON</button>
+                <button class="btn btn-outline" id="settingsImportBtn">⬆️ Nhập JSON</button>
+                <button class="btn btn-danger" id="settingsResetBtn">🗑️ Xóa toàn bộ</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="font-size:17px; font-weight:700; margin-bottom:12px;">Dung lượng &amp; Trạng thái lưu kép</h3>
+              <div class="status-row"><span>Schema dữ liệu</span><strong>v${progress.schemaVersion}</strong></div>
+              <div class="status-row"><span>localStorage (chính)</span><strong>${storageStatus.localStorageOk ? "✅ Hoạt động (" + getLocalStorageSizeKB() + ")" : "⚠️ Lỗi"}</strong></div>
+              <div class="status-row"><span>IndexedDB (sao lưu)</span><strong>${storageStatus.indexedDbOk ? "✅ Hoạt động" : "⚠️ Lỗi"}</strong></div>
+              <div class="status-row"><span>Dung lượng trình duyệt</span><strong id="settingsQuotaVal">${escapeHtml(storageStatus.quotaText)}</strong></div>
+              <div class="status-row"><span>Bộ nhớ bền vững (persist)</span><strong>${storageStatus.persisted ? "✅ Đã cấp quyền" : "Mặc định trình duyệt"}</strong></div>
+              <div class="status-row"><span>Nguồn đồng bộ khi mở</span><strong>${escapeHtml(storageStatus.lastSyncSource)}</strong></div>
+              <div class="status-row"><span>Dữ liệu đã lưu</span><strong>${g.answeredQ} câu · ${progress.mockHistory.length} đề thi · ${g.mistakeTotal} lỗi sai</strong></div>
+              <div class="status-row"><span>Lần lưu gần nhất</span><strong>${escapeHtml(lastUpdateStr)}</strong></div>
+              <div class="status-row" style="border-bottom:none;"><span>Lần xuất JSON gần nhất</span><strong>${escapeHtml(lastExportStr)}</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:17px; font-weight:700; margin-bottom:6px;">Trọng số phân bổ câu hỏi Thi thử (9 chương)</h3>
+            <p class="section-subtitle">Nhập trọng số tương đối (hoặc %) cho từng chương. Nếu chương nào không đủ câu, hệ thống sẽ tự bù từ chương khác và thông báo rõ.</p>
+            <div class="weight-grid">${weightInputsHtml}</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="saveWeightsBtn">💾 Lưu trọng số</button>
+              <button class="btn btn-outline" id="resetWeightsBtn">↺ Mặc định theo số câu có sẵn</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("setThemeLightBtn").addEventListener("click", () => setTheme("light"));
+        document.getElementById("setThemeDarkBtn").addEventListener("click", () => setTheme("dark"));
+        document.getElementById("settingsExportBtn").addEventListener("click", exportProgressJSON);
+        document.getElementById("settingsImportBtn").addEventListener("click", triggerImportJSON);
+        document.getElementById("settingsResetBtn").addEventListener("click", confirmResetAll);
+
+        document.getElementById("saveWeightsBtn").addEventListener("click", () => {
+          const next = {};
+          root.querySelectorAll("[data-weight-ch]").forEach((inp) => { next[Number(inp.dataset.weightCh)] = Math.max(0, Number(inp.value) || 0); });
+          progress.mockWeights = next;
+          saveProgressNow(false);
+          showToast("Đã lưu trọng số phân bổ đề thi thử.");
+        });
+        document.getElementById("resetWeightsBtn").addEventListener("click", () => {
+          progress.mockWeights = null;
+          saveProgressNow(false);
+          render();
+          showToast("Đã đặt lại trọng số mặc định.");
+        });
+      }
+
+      /* =========================================================
+         9. SỰ KIỆN ĐIỀU HƯỚNG, TÌM KIẾM NHANH & PHÍM TẮT
+         ========================================================= */
+      document.getElementById("brandHomeBtn").addEventListener("click", () => { uiState.view = "home"; render(); });
+      document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
+      document.getElementById("quickSearchBtn").addEventListener("click", openQuickSearch);
+      document.getElementById("closeSearchModalBtn").addEventListener("click", closeQuickSearch);
+      document.getElementById("searchModalBackdrop").addEventListener("click", (e) => { if (e.target.id === "searchModalBackdrop") closeQuickSearch(); });
+      document.getElementById("quickSearchInput").addEventListener("input", renderQuickSearchResults);
+      document.querySelectorAll("#searchScopePills [data-search-scope]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          uiState.searchScope = btn.dataset.searchScope;
+          document.querySelectorAll("#searchScopePills .pill").forEach((p) => p.classList.toggle("active", p === btn));
+          renderQuickSearchResults();
+        });
+      });
+
+      document.getElementById("menuToggleBtn").addEventListener("click", () => document.getElementById("mainNav").classList.toggle("open"));
+      document.querySelectorAll("#mainNav .nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          uiState.view = btn.dataset.view;
+          uiState.reviewAttemptId = null;
+          uiState.mistakeDrill = null;
+          document.getElementById("mainNav").classList.remove("open");
+          render();
+        });
+      });
+
+      document.getElementById("bannerExportBtn").addEventListener("click", exportProgressJSON);
+      document.getElementById("bannerDismissBtn").addEventListener("click", () => {
+        uiState.bannerDismissed = true;
+        document.getElementById("backupBanner").classList.remove("show");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (document.getElementById("searchModalBackdrop").classList.contains("open")) {
+          if (e.key === "Escape") closeQuickSearch();
+          return;
+        }
+        if (document.getElementById("modalBackdrop").classList.contains("open")) {
+          if (e.key === "Escape") closeModal();
+          return;
+        }
+        if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+
+        // Phím / mở Tìm kiếm nhanh
+        if (e.key === "/") {
+          e.preventDefault();
+          openQuickSearch();
+          return;
+        }
+
+        // Phím tắt Thi thử
+        if (uiState.view === "mock" && uiState.mockTab === "exam" && progress.activeMockExam && !uiState.reviewAttemptId) {
+          const exam = progress.activeMockExam;
+          const idx = exam.currentIndex || 0;
+          const item = exam.items[idx];
+          const k = e.key.toUpperCase();
+          if (["A", "B", "C", "D", "E"].includes(k) && item.options.some((o) => o.key === k)) {
+            e.preventDefault();
+            selectMockOption(idx, k, item.type === "multi" || item.correct.length > 1);
+          } else if (e.key === "ArrowRight" && idx < exam.items.length - 1) {
+            e.preventDefault(); exam.currentIndex = idx + 1; saveProgressNow(true); render();
+          } else if (e.key === "ArrowLeft" && idx > 0) {
+            e.preventDefault(); exam.currentIndex = idx - 1; saveProgressNow(true); render();
+          } else if (k === "F") {
+            e.preventDefault();
+            if (exam.flagged[idx]) delete exam.flagged[idx]; else exam.flagged[idx] = true;
+            saveProgressNow(true); render();
+          }
+          return;
+        }
+
+        // Phím tắt Ôn theo chương
+        if (uiState.view !== "chapter-detail") return;
+        const ch = CHAPTERS.find((c) => c.id === uiState.activeChapterId);
+        if (!ch) return;
+
+        if (uiState.chapterMode === "quiz") {
+          const list = getFilteredQuestions(ch);
+          if (!list.length) return;
+          const q = list[uiState.quizIndex];
+          const k = e.key.toUpperCase();
+          if (["A", "B", "C", "D", "E"].includes(k) && q.options.some((o) => o.key === k) && !progress.answers[q.id]) {
+            e.preventDefault(); handleAnswerSelect(q, k);
+          } else if (e.key === "ArrowRight" && uiState.quizIndex < list.length - 1) {
+            e.preventDefault(); uiState.quizIndex++; uiState.multiSelection = []; render();
+          } else if (e.key === "ArrowLeft" && uiState.quizIndex > 0) {
+            e.preventDefault(); uiState.quizIndex--; uiState.multiSelection = []; render();
+          } else if (k === "F") {
+            e.preventDefault(); toggleBookmark(q.id);
+          }
+        } else if (uiState.chapterMode === "flashcard") {
+          const list = getFilteredFlashcards(ch);
+          if (!list.length) return;
+          if (e.code === "Space") {
+            e.preventDefault(); uiState.fcFlipped = !uiState.fcFlipped;
+            const card = document.getElementById("flashcardCard");
+            if (card) card.classList.toggle("flipped", uiState.fcFlipped);
+          } else if (e.key === "ArrowRight" && uiState.fcIndex < list.length - 1) {
+            e.preventDefault(); uiState.fcIndex++; uiState.fcFlipped = false; render();
+          } else if (e.key === "ArrowLeft" && uiState.fcIndex > 0) {
+            e.preventDefault(); uiState.fcIndex--; uiState.fcFlipped = false; render();
+          }
+        }
+      });
+
+      initStorage();
+    })();
+  </script>
+</body>
+</html>

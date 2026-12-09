@@ -1319,7 +1319,7 @@
           if (typeof window.renderMathInElement === "function" && container) {
             protectCurrencyDollars(container);
             window.renderMathInElement(container, {
-              delimiters: [{ left: "$", right: "$", display: true }, { left: "$", right: "$", display: false }],
+              delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
               ignoredClasses: ["katex-ignore"],
               throwOnError: false
             });
@@ -1329,6 +1329,15 @@
 
       function escapeHtml(str) {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      // Chuyển đổi an toàn **in đậm** và xuống dòng \n trong lý thuyết/flashcard/giải thích mà không ảnh hưởng công thức KaTeX
+      function formatRichText(str) {
+        return escapeHtml(str)
+          .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\n+(?=\$\$)/g, " ")
+          .replace(/(\$\$[^$]+?\$\$)\n+/g, "$1")
+          .replace(/\n/g, "<br>");
       }
 
       function shuffleArray(arr) {
@@ -1732,9 +1741,9 @@
               ${expSourceBadge}
             </div>
             ${origQ && origQ.flagCheck ? `<div class="exp-tip" style="margin-top:10px;"><strong>⚠ Cần kiểm tra:</strong> ${escapeHtml(origQ.flagNote || "")}</div>` : ""}
-            <div class="exp-block"><strong>Vì sao đúng:</strong> ${escapeHtml((origQ && origQ.explanation && origQ.explanation.correctReason) || "Chưa có giải thích.")}</div>
-            ${wrongReasonsEntries.length ? `<div class="exp-block"><strong>Giải thích các phương án sai:</strong><ul class="exp-wrong-list">${wrongReasonsEntries.map(([k, reason]) => `<li><strong>Phương án ${escapeHtml(k)}:</strong> ${escapeHtml(reason)}</li>`).join("")}</ul></div>` : ""}
-            ${origQ && origQ.explanation && origQ.explanation.tip ? `<div class="exp-tip">💡 <strong>Mẹo nhớ:</strong> ${escapeHtml(origQ.explanation.tip)}</div>` : ""}
+            <div class="exp-block"><strong>Vì sao đúng:</strong> ${formatRichText((origQ && origQ.explanation && origQ.explanation.correctReason) || "Chưa có giải thích.")}</div>
+            ${wrongReasonsEntries.length ? `<div class="exp-block"><strong>Giải thích các phương án sai:</strong><ul class="exp-wrong-list">${wrongReasonsEntries.map(([k, reason]) => `<li><strong>Phương án ${escapeHtml(k)}:</strong> ${formatRichText(reason)}</li>`).join("")}</ul></div>` : ""}
+            ${origQ && origQ.explanation && origQ.explanation.tip ? `<div class="exp-tip">💡 <strong>Mẹo nhớ:</strong> ${formatRichText(origQ.explanation.tip)}</div>` : ""}
             <div style="margin-top:10px; font-size:12.5px; color:var(--text-muted);">Nguồn: ${escapeHtml((origQ && origQ.source) || "")}</div>
           </div>
         `;
@@ -2163,10 +2172,10 @@
         const sectionsHtml = ch.theory.map((sec) => {
           const done = Boolean(progress.readTheory[sec.id]);
           const blocksHtml = sec.blocks.map((b) => {
-            let inner = b.content ? `<p>${escapeHtml(b.content)}</p>` : "";
-            if (Array.isArray(b.items) && b.items.length) inner += `<ul>${b.items.map((it) => `<li>${escapeHtml(it)}</li>`).join("")}</ul>`;
+            let inner = b.content ? `<p>${formatRichText(b.content)}</p>` : "";
+            if (Array.isArray(b.items) && b.items.length) inner += `<ul>${b.items.map((it) => `<li>${formatRichText(it)}</li>`).join("")}</ul>`;
             if (b.type === "table" && Array.isArray(b.headers) && Array.isArray(b.rows)) {
-              inner += `<div class="theory-table-wrap"><table class="theory-table"><thead><tr>${b.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+              inner += `<div class="theory-table-wrap"><table class="theory-table"><thead><tr>${b.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((cell) => `<td>${formatRichText(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
             }
             return `<div class="theory-block type-${escapeHtml(b.type || "concept")}"><div class="theory-block-label">${escapeHtml(b.label || "")}</div>${inner}</div>`;
           }).join("");
@@ -2218,8 +2227,8 @@
             ${filterHtml}
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:13.5px; color:var(--text-secondary);"><span>Thẻ <strong>${uiState.fcIndex + 1} / ${list.length}</strong></span><span class="badge ${status === "known" ? "badge-success" : "badge-gold"}">${status === "known" ? "✓ Đã thuộc" : "Đang ôn"}</span></div>
             <div class="flashcard-scene"><div class="flashcard-inner ${uiState.fcFlipped ? "flipped" : ""}" id="flashcardCard">
-              <div class="flashcard-face flashcard-front"><div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);"><span>MẶT TRƯỚC</span><span>Chạm để lật ↻</span></div><div class="flashcard-content">${escapeHtml(fc.front)}</div><div style="font-size:12px; color:var(--text-muted); text-align:center;">${escapeHtml(fc.source || "")}</div></div>
-              <div class="flashcard-face flashcard-back"><div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);"><span>MẶT SAU</span><span>Chạm để lật lại ↻</span></div><div class="flashcard-content">${escapeHtml(fc.back)}</div><div style="font-size:12px; color:var(--text-muted); text-align:center;">${escapeHtml(fc.source || "")}</div></div>
+              <div class="flashcard-face flashcard-front"><div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);"><span>MẶT TRƯỚC</span><span>Chạm để lật ↻</span></div><div class="flashcard-content">${formatRichText(fc.front)}</div><div style="font-size:12px; color:var(--text-muted); text-align:center;">${escapeHtml(fc.source || "")}</div></div>
+              <div class="flashcard-face flashcard-back"><div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);"><span>MẶT SAU</span><span>Chạm để lật lại ↻</span></div><div class="flashcard-content">${formatRichText(fc.back)}</div><div style="font-size:12px; color:var(--text-muted); text-align:center;">${escapeHtml(fc.source || "")}</div></div>
             </div></div>
             <div class="flashcard-controls">
               <button class="btn btn-outline" id="fcPrevBtn" ${uiState.fcIndex === 0 ? "disabled" : ""}>← Thẻ trước</button>

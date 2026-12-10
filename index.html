@@ -570,7 +570,7 @@
     .score-big { font-size: 44px; font-weight: 800; color: var(--gold-500); line-height: 1.1; }
     .review-item { margin-bottom: 16px; }
 
-    .form-input { min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 14px; }
+    .form-input { min-height: 40px; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 14px; }
     .checkbox-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
     .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-subtle); font-size: 13.5px; cursor: pointer; }
     .weight-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
@@ -1252,19 +1252,18 @@
         updateSaveIndicator(false);
         checkBackupReminder();
 
+        let expiredModal = null;
         if (progress.activeMockExam) {
           if (Date.now() >= progress.activeMockExam.endTime) {
             const attempt = submitMockExam(true, true);
             uiState.view = "mock";
             uiState.mockTab = "history";
             uiState.reviewAttemptId = attempt.id;
-            render();
-            openModal({
+            expiredModal = {
               title: "Bài thi thử đã quá giờ — Tự động chấm điểm",
               body: "Bài thi thử đang làm dở đã hết giờ khi bạn đóng trang. Hệ thống đã tự động chấm điểm: " + attempt.score10 + "/10 (" + attempt.correctCount + "/" + attempt.totalQuestions + " câu đúng).",
               actions: [{ label: "Xem chi tiết bài làm", className: "btn-primary" }]
-            });
-            return;
+            };
           } else {
             startMockTimer();
           }
@@ -1276,16 +1275,20 @@
             uiState.view = "final";
             uiState.finalTab = "history";
             uiState.finalReviewAttemptId = attempt.id;
-            render();
-            openModal({
+            expiredModal = {
               title: "Đề thi cuối kì đã quá giờ — Tự động chấm điểm",
               body: attempt.examTitle + " đang làm dở đã hết giờ khi bạn đóng trang. Hệ thống đã tự động chấm điểm: " + attempt.score10 + "/10 (" + attempt.correctCount + "/" + attempt.totalQuestions + " câu đúng).",
               actions: [{ label: "Xem chi tiết bài làm", className: "btn-primary" }]
-            });
-            return;
+            };
           } else {
             startFinalTimer();
           }
+        }
+
+        if (expiredModal) {
+          render();
+          openModal(expiredModal);
+          return;
         }
 
         render();
@@ -3762,7 +3765,7 @@
               <button class="pill ${uiState.mistakeTypeFilter === "bookmarked" ? "active" : ""}" data-m-type="bookmarked">Đã đánh dấu (${bmOnlyCount})</button>
               <button class="pill ${uiState.mistakeTypeFilter === "ready" ? "active" : ""}" data-m-type="ready">Sẵn sàng gỡ (${readyCount})</button>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:100%; min-width:0;">
               <select id="mistakeSourceSelect" class="form-input">
                 <option value="all" ${uiState.mistakeSourceFilter === "all" ? "selected" : ""}>Tất cả nguồn</option>
                 <option value="chapter" ${uiState.mistakeSourceFilter === "chapter" ? "selected" : ""}>Kho Chương</option>

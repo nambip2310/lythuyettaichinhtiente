@@ -825,12 +825,12 @@ window.DATA_FINAL_D01 = {
       examNumber: 11,
       chapter: 5,
       type: "mcq",
-      question: "Nếu một trái phiếu có lãi suất coupon trả hàng năm là 5%, kỳ hạn 4 năm, mệnh giá $1000. Nếu các trái phiếu tương tự đang được bán với mức lợi tức là 8% thì trái phiếu này sẽ được bán với giá bao nhiêu?",
+      question: "Nếu một trái phiếu có lãi suất coupon trả hàng năm là 5%, kỳ hạn 4 năm, mệnh giá $\\text{\\$1000}$. Nếu các trái phiếu tương tự đang được bán với mức lợi tức là 8% thì trái phiếu này sẽ được bán với giá bao nhiêu?",
       options: [
-        { key: "A", text: "$900.64" },
-        { key: "B", text: "$880.22" },
-        { key: "C", text: "$910.94" },
-        { key: "D", text: "$1000" }
+        { key: "A", text: "$\\text{\\$900.64}$" },
+        { key: "B", text: "$\\text{\\$880.22}$" },
+        { key: "C", text: "$\\text{\\$910.94}$" },
+        { key: "D", text: "$\\text{\\$1000}$" }
       ],
       correct: ["A"],
       source: "Đề cuối kì số 11 – Câu 29",

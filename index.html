@@ -23,6 +23,17 @@
   <script src="data-ch7.js"></script>
   <script src="data-ch8.js"></script>
   <script src="data-ch9.js"></script>
+  <!-- Dữ liệu 10 Đề thi cuối kì (Đề 11 – Đề 20, kho final tách biệt hoàn toàn) -->
+  <script src="data-final-d01.js"></script>
+  <script src="data-final-d02.js"></script>
+  <script src="data-final-d03.js"></script>
+  <script src="data-final-d04.js"></script>
+  <script src="data-final-d05.js"></script>
+  <script src="data-final-d06.js"></script>
+  <script src="data-final-d07.js"></script>
+  <script src="data-final-d08.js"></script>
+  <script src="data-final-d09.js"></script>
+  <script src="data-final-d10.js"></script>
 
   <style>
     /* =========================================================
@@ -671,6 +682,12 @@
 
     /* Tránh công thức KaTeX dài làm tràn ngang màn hình điện thoại và tránh thanh lưu che nút cuối trang */
     .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 4px 0; }
+    .question-svg-wrap { margin: 12px 0; padding: 12px; border-radius: var(--radius-sm); background: var(--bg-subtle); border: 1px solid var(--border-color); display: flex; justify-content: center; overflow-x: auto; }
+    .question-svg-wrap svg { max-width: 100%; height: auto; }
+    .final-exam-card { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .final-exam-card.is-empty { opacity: 0.65; }
+    .badge-final { background: #ede9fe; color: #5b21b6; }
+    [data-theme="dark"] .badge-final { background: rgba(139, 92, 246, 0.22); color: #ddd6fe; }
     .main-container { padding-bottom: 72px; }
 
     @media (max-width: 720px) {
@@ -714,6 +731,7 @@
       <nav class="nav-links" id="mainNav">
         <button class="nav-btn active" data-view="home">Trang chủ</button>
         <button class="nav-btn" data-view="chapters">Ôn theo chương</button>
+        <button class="nav-btn" data-view="final">Đề thi cuối kì</button>
         <button class="nav-btn" data-view="mock">Thi thử</button>
         <button class="nav-btn" data-view="mistakes">Sổ lỗi sai</button>
         <button class="nav-btn" data-view="stats">Thống kê</button>
@@ -765,7 +783,8 @@
       <div class="filter-pills" style="margin-top:10px;" id="searchScopePills">
         <button class="pill active" data-search-scope="all">Tất cả</button>
         <button class="pill" data-search-scope="theory">📖 Lý thuyết</button>
-        <button class="pill" data-search-scope="question">✏️ Câu hỏi</button>
+        <button class="pill" data-search-scope="question">✏️ Câu hỏi chương</button>
+        <button class="pill" data-search-scope="final">🎓 Đề cuối kì</button>
         <button class="pill" data-search-scope="flashcard">🃏 Flashcard</button>
       </div>
       <div class="search-results-list" id="quickSearchResults"></div>
@@ -782,7 +801,7 @@
       /* =========================================================
          1. CẤU HÌNH HẰNG SỐ & DANH MỤC 9 CHƯƠNG CHUẨN
          ========================================================= */
-      const SCHEMA_VERSION = 1;
+      const SCHEMA_VERSION = 2;
       const LS_KEY = "lttctt_progress_v1";
       const IDB_NAME = "LTTCTT_STUDY_DB";
       const IDB_STORE = "progress_store";
@@ -806,6 +825,7 @@
       const CHAPTERS = STANDARD_CHAPTERS.map((meta) => {
         const raw = window["DATA_CH" + meta.id];
         if (raw && typeof raw === "object") {
+          const qs = Array.isArray(raw.questions) ? raw.questions.map((q) => ({ ...q, bank: "chapter" })) : [];
           return {
             id: meta.id,
             name: raw.name || meta.name,
@@ -813,15 +833,49 @@
             keywords: Array.isArray(raw.keywords) ? raw.keywords : [],
             theory: Array.isArray(raw.theory) ? raw.theory : [],
             flashcards: Array.isArray(raw.flashcards) ? raw.flashcards : [],
-            questions: Array.isArray(raw.questions) ? raw.questions : []
+            questions: qs
           };
         }
         return { id: meta.id, name: meta.name, note: "Chưa nạp dữ liệu cho chương này.", keywords: [], theory: [], flashcards: [], questions: [] };
       });
 
+      // Kho Đề thi cuối kì (10 đề: Đề 11 – Đề 20, bank: "final", TÁCH BIỆT HOÀN TOÀN với CHAPTERS)
+      const STANDARD_FINAL_EXAMS = Array.from({ length: 10 }, (_, i) => {
+        const idx = i + 1;
+        const pad = String(idx).padStart(2, "0");
+        return { id: "d" + pad, key: "DATA_FINAL_D" + pad, examNumber: 10 + idx, title: "Đề cuối kì số " + (10 + idx), durationMinutes: 60 };
+      });
+
+      const FINAL_EXAMS = STANDARD_FINAL_EXAMS.map((meta) => {
+        const raw = window[meta.key];
+        if (raw && typeof raw === "object") {
+          const examNum = Number(raw.examNumber) || meta.examNumber;
+          const qs = Array.isArray(raw.questions)
+            ? raw.questions.map((q) => ({ ...q, bank: "final", examId: meta.id, examNumber: examNum }))
+            : [];
+          return {
+            id: meta.id,
+            examNumber: examNum,
+            title: raw.title || meta.title,
+            durationMinutes: Number(raw.durationMinutes) || meta.durationMinutes,
+            source: raw.source || "",
+            questions: qs
+          };
+        }
+        return { id: meta.id, examNumber: meta.examNumber, title: meta.title, durationMinutes: meta.durationMinutes, source: "", questions: [] };
+      });
+
+      // Bản đồ tra cứu theo ID ổn định (giữ tách biệt rõ thuộc tính q.bank: "chapter" | "final")
       const QUESTION_MAP = {};
+      const FINAL_QUESTION_MAP = {};
       CHAPTERS.forEach((ch) => {
         ch.questions.forEach((q) => { QUESTION_MAP[q.id] = q; });
+      });
+      FINAL_EXAMS.forEach((ex) => {
+        ex.questions.forEach((q) => {
+          QUESTION_MAP[q.id] = q;
+          FINAL_QUESTION_MAP[q.id] = q;
+        });
       });
 
       /* =========================================================
@@ -842,9 +896,14 @@
           activeMockExam: null,
           mockHistory: [],
           // Giai đoạn 4: Sổ lỗi sai kèm consecutiveCorrect & nhật ký học theo ngày
-          mistakeBook: {},        // { [qId]: { count, consecutiveCorrect, lastWrongAt, chapter } }
+          mistakeBook: {},        // { [qId]: { count, consecutiveCorrect, lastWrongAt, chapter, bank, examNumber } }
           dailyActivity: {},      // { "YYYY-MM-DD": { questions: 0, flashcards: 0, exams: 0 } }
-          activeFreePractice: null
+          activeFreePractice: null,
+          // Bổ sung v2: Kho Đề thi cuối kì (tách biệt hoàn toàn với kho chương)
+          finalAnswers: {},       // { [f-dXX-qYYY]: { selected, isCorrect, attempts, updatedAt } }
+          activeFinalExam: null,  // Bài thi cuối kì đang làm dở (khôi phục khi tắt tab/máy)
+          finalHistory: [],       // Lịch sử các lần nộp đề cuối kì
+          includeFinalInRandomMock: false // Mặc định TẮT: không rút câu cuối kì vào Thi thử ngẫu nhiên
         };
       }
 
@@ -882,9 +941,24 @@
         // Giai đoạn 4: Sổ lỗi sai & Tìm kiếm nhanh
         mistakeChapterFilter: "all", // "all" | "1".."9"
         mistakeTypeFilter: "all",    // "all" | "wrong" | "bookmarked" | "ready"
+        mistakeSourceFilter: "all",  // "all" | "chapter" | "final"
         mistakeDrill: null,          // { qIds: [...], index: 0, answered: { [idx]: { selected, isCorrect } }, multiSel: [] }
         searchScope: "all",
-        pendingScrollTheoryId: null
+        pendingScrollTheoryId: null,
+        // Bổ sung: Trạng thái mục Đề thi cuối kì
+        finalTab: "list",            // "list" | "exam" | "practice" | "by-chapter" | "history"
+        finalPracticeExamId: "d01",
+        finalPracticeFilter: "all",
+        finalPracticeIndex: 0,
+        finalPracticeMultiSel: [],
+        finalByChapterId: 1,
+        finalByChapterFilter: "all",
+        finalByChapterIndex: 0,
+        finalByChapterMultiSel: [],
+        finalReviewAttemptId: null,
+        finalReviewFilter: "all",
+        finalShuffleOnStart: false,
+        finalTimerInterval: null
       };
 
       function getTodayKey() {
@@ -1021,11 +1095,15 @@
         const normalizedMistakes = {};
         Object.entries(rawMistakes).forEach(([qId, rec]) => {
           if (rec && typeof rec === "object") {
+            const qRef = QUESTION_MAP[qId];
+            const inferredBank = rec.bank || (qRef ? qRef.bank : (qId.startsWith("f-") ? "final" : "chapter"));
             normalizedMistakes[qId] = {
               count: Number(rec.count) || 1,
               consecutiveCorrect: Number(rec.consecutiveCorrect) || 0,
               lastWrongAt: Number(rec.lastWrongAt) || Date.now(),
-              chapter: Number(rec.chapter) || (QUESTION_MAP[qId] ? QUESTION_MAP[qId].chapter : 1)
+              chapter: Number(rec.chapter) || (qRef ? qRef.chapter : 1),
+              bank: inferredBank,
+              examNumber: Number(rec.examNumber) || (qRef && qRef.examNumber ? qRef.examNumber : null)
             };
           }
         });
@@ -1045,7 +1123,12 @@
           mockHistory: Array.isArray(obj.mockHistory) ? obj.mockHistory : [],
           mistakeBook: normalizedMistakes,
           dailyActivity: obj.dailyActivity && typeof obj.dailyActivity === "object" ? obj.dailyActivity : {},
-          activeFreePractice: obj.activeFreePractice && typeof obj.activeFreePractice === "object" ? obj.activeFreePractice : null
+          activeFreePractice: obj.activeFreePractice && typeof obj.activeFreePractice === "object" ? obj.activeFreePractice : null,
+          // Nâng cấp không mất dữ liệu từ schema v1 -> v2
+          finalAnswers: obj.finalAnswers && typeof obj.finalAnswers === "object" ? obj.finalAnswers : {},
+          activeFinalExam: obj.activeFinalExam && typeof obj.activeFinalExam === "object" ? obj.activeFinalExam : null,
+          finalHistory: Array.isArray(obj.finalHistory) ? obj.finalHistory : [],
+          includeFinalInRandomMock: Boolean(obj.includeFinalInRandomMock)
         };
       }
 
@@ -1187,12 +1270,33 @@
           }
         }
 
+        if (progress.activeFinalExam) {
+          if (Date.now() >= progress.activeFinalExam.endTime) {
+            const attempt = submitFinalExam(true, true);
+            uiState.view = "final";
+            uiState.finalTab = "history";
+            uiState.finalReviewAttemptId = attempt.id;
+            render();
+            openModal({
+              title: "Đề thi cuối kì đã quá giờ — Tự động chấm điểm",
+              body: attempt.examTitle + " đang làm dở đã hết giờ khi bạn đóng trang. Hệ thống đã tự động chấm điểm: " + attempt.score10 + "/10 (" + attempt.correctCount + "/" + attempt.totalQuestions + " câu đúng).",
+              actions: [{ label: "Xem chi tiết bài làm", className: "btn-primary" }]
+            });
+            return;
+          } else {
+            startFinalTimer();
+          }
+        }
+
         render();
       }
 
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") saveProgressNow(true);
-        else if (progress.activeMockExam && Date.now() >= progress.activeMockExam.endTime) handleAutoExpireMock();
+        else {
+          if (progress.activeMockExam && Date.now() >= progress.activeMockExam.endTime) handleAutoExpireMock();
+          if (progress.activeFinalExam && Date.now() >= progress.activeFinalExam.endTime) handleAutoExpireFinal();
+        }
       });
       window.addEventListener("pagehide", () => saveProgressNow(true));
       window.addEventListener("beforeunload", () => saveProgressNow(true));
@@ -1261,7 +1365,7 @@
       function checkBackupReminder() {
         const banner = document.getElementById("backupBanner");
         if (!banner || uiState.bannerDismissed) return;
-        const hasActivity = Object.keys(progress.answers).length > 0 || Object.keys(progress.flashcards).length > 0 || progress.mockHistory.length > 0;
+        const hasActivity = Object.keys(progress.answers).length > 0 || Object.keys(progress.finalAnswers).length > 0 || Object.keys(progress.flashcards).length > 0 || progress.mockHistory.length > 0 || progress.finalHistory.length > 0;
         const refTime = progress.lastExportedAt || progress.createdAt;
         banner.classList.toggle("show", hasActivity && (Date.now() - refTime) > SEVEN_DAYS_MS);
       }
@@ -1354,14 +1458,17 @@
         uiState.charts = [];
       }
 
-      // Ghi nhận câu làm sai vào Sổ lỗi sai (reset chuỗi đúng liên tiếp về 0)
+      // Ghi nhận câu làm sai vào Sổ lỗi sai (tự động gắn nguồn Chương / Cuối kì)
       function recordMistake(qId, chapterId) {
         const cur = progress.mistakeBook[qId];
+        const qRef = QUESTION_MAP[qId];
         progress.mistakeBook[qId] = {
           count: (cur ? cur.count : 0) + 1,
           consecutiveCorrect: 0,
           lastWrongAt: Date.now(),
-          chapter: chapterId
+          chapter: chapterId || (qRef ? qRef.chapter : 1),
+          bank: qRef ? qRef.bank : (qId.startsWith("f-") ? "final" : "chapter"),
+          examNumber: qRef && qRef.examNumber ? qRef.examNumber : null
         };
       }
 
@@ -1458,19 +1565,44 @@
           }
         });
 
+        // 4. Tìm trong kho Đề thi cuối kì (bank: "final")
+        if (scope === "all" || scope === "final") {
+          FINAL_EXAMS.forEach((ex) => {
+            ex.questions.forEach((q, qIdx) => {
+              const combinedQ = [
+                q.question,
+                ...q.options.map((o) => o.text),
+                (q.explanation && q.explanation.correctReason) || ""
+              ].join(" ");
+              if (normalizeVietnamese(combinedQ).includes(qNorm)) {
+                results.push({
+                  kind: "final",
+                  examId: ex.id,
+                  examNumber: ex.examNumber,
+                  chapterId: q.chapter,
+                  qIndex: qIdx,
+                  title: q.question,
+                  snippet: "Cuối kì – Đề " + ex.examNumber + " · Câu " + (qIdx + 1) + " · Chương " + q.chapter
+                });
+              }
+            });
+          });
+        }
+
         if (!results.length) {
           container.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:14px;">Không tìm thấy kết quả phù hợp với "<strong>${escapeHtml(rawQuery)}</strong>".</div>`;
           return;
         }
 
-        const limited = results.slice(0, 40);
+        const limited = results.slice(0, 45);
         container.innerHTML = limited.map((r, i) => {
-          const badge = r.kind === "theory"
-            ? `<span class="badge">📖 Lý thuyết</span>`
-            : (r.kind === "question" ? `<span class="badge badge-gold">✏️ Câu hỏi</span>` : `<span class="badge badge-success">🃏 Flashcard</span>`);
+          let badge = `<span class="badge">📖 Lý thuyết · Kho Chương</span>`;
+          if (r.kind === "question") badge = `<span class="badge badge-gold">✏️ Kho Chương</span>`;
+          else if (r.kind === "flashcard") badge = `<span class="badge badge-success">🃏 Flashcard · Chương</span>`;
+          else if (r.kind === "final") badge = `<span class="badge badge-final">🎓 Cuối kì – Đề ${r.examNumber}</span>`;
           return `
             <button class="search-result-item" data-sr-idx="${i}">
-              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">${badge}<span style="font-size:12px; color:var(--text-muted);">${escapeHtml(r.snippet)}</span></div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">${badge}<span style="font-size:12px; color:var(--text-muted);">${escapeHtml(r.snippet)}</span></div>
               <div style="font-size:14.5px; font-weight:600;">${escapeHtml(r.title)}</div>
             </button>
           `;
@@ -1495,6 +1627,15 @@
               uiState.fcIndex = item.fcIndex;
               uiState.fcFlipped = false;
               render();
+            } else if (item.kind === "final") {
+              uiState.view = "final";
+              uiState.finalTab = "practice";
+              uiState.finalReviewAttemptId = null;
+              uiState.finalPracticeExamId = item.examId;
+              uiState.finalPracticeFilter = "all";
+              uiState.finalPracticeIndex = item.qIndex;
+              uiState.finalPracticeMultiSel = [];
+              render();
             }
           });
         });
@@ -1513,7 +1654,7 @@
           return { key: newKey, origKey: opt.key, text: opt.text };
         });
         const mappedCorrect = q.correct.map((ok) => origToNew[ok] || ok).sort();
-        return { qId: q.id, chapter: q.chapter, type: q.type, question: q.question, options: mappedOptions, correct: mappedCorrect, origCorrect: q.correct.slice() };
+        return { qId: q.id, bank: q.bank || "chapter", examNumber: q.examNumber || null, chapter: q.chapter, type: q.type, question: q.question, svg: q.svg || "", options: mappedOptions, correct: mappedCorrect, origCorrect: q.correct.slice() };
       }
 
       function getEffectiveWeights() {
@@ -1529,8 +1670,23 @@
         return weights;
       }
 
+      // Lấy kho câu hỏi theo từng chương cho Thi thử ngẫu nhiên (mặc định CHỈ kho chapter; chỉ gộp kho final khi bật trong Cài đặt)
+      function getRandomMockPoolsByChapter() {
+        const pools = {};
+        CHAPTERS.forEach((ch) => { pools[ch.id] = ch.questions.slice(); });
+        if (progress.includeFinalInRandomMock) {
+          FINAL_EXAMS.forEach((ex) => {
+            ex.questions.forEach((q) => {
+              if (pools[q.chapter]) pools[q.chapter].push(q);
+            });
+          });
+        }
+        return pools;
+      }
+
       function generateMockExam(targetTotal, durationMinutes) {
-        const totalAvailable = CHAPTERS.reduce((sum, ch) => sum + ch.questions.length, 0);
+        const poolsByCh = getRandomMockPoolsByChapter();
+        const totalAvailable = CHAPTERS.reduce((sum, ch) => sum + poolsByCh[ch.id].length, 0);
         if (totalAvailable === 0) return null;
 
         const actualTotal = Math.min(targetTotal, totalAvailable);
@@ -1542,7 +1698,7 @@
         const denom = totalWeight > 0 ? totalWeight : totalAvailable;
         const remainders = [];
         CHAPTERS.forEach((ch) => {
-          const w = totalWeight > 0 ? weights[ch.id] : ch.questions.length;
+          const w = totalWeight > 0 ? weights[ch.id] : poolsByCh[ch.id].length;
           const exact = (w / denom) * actualTotal;
           quotas[ch.id] = Math.floor(exact);
           assigned += quotas[ch.id];
@@ -1562,7 +1718,7 @@
         const leftoverPools = [];
 
         CHAPTERS.forEach((ch) => {
-          const shuffled = shuffleArray(ch.questions);
+          const shuffled = shuffleArray(poolsByCh[ch.id]);
           const want = quotas[ch.id] || 0;
           const take = Math.min(want, shuffled.length);
           for (let i = 0; i < take; i++) chosen.push(shuffled[i]);
@@ -1749,6 +1905,230 @@
         `;
       }
 
+
+      /* =========================================================
+         5B. LOGIC ĐỀ THI CUỐI KÌ (KHO FINAL TÁCH BIỆT HOÀN TOÀN)
+         ========================================================= */
+      function buildOrderedQuestionItem(q) {
+        return {
+          qId: q.id,
+          bank: "final",
+          examNumber: q.examNumber || null,
+          chapter: q.chapter,
+          type: q.type,
+          question: q.question,
+          svg: q.svg || "",
+          options: q.options.map((opt) => ({ key: opt.key, origKey: opt.key, text: opt.text })),
+          correct: q.correct.slice().sort(),
+          origCorrect: q.correct.slice()
+        };
+      }
+
+      function generateFinalExamSession(examId, shouldShuffle) {
+        const exam = FINAL_EXAMS.find((e) => e.id === examId);
+        if (!exam || !exam.questions.length) return null;
+        const sourceQs = shouldShuffle ? shuffleArray(exam.questions) : exam.questions.slice();
+        const items = sourceQs.map((q) => (shouldShuffle ? buildShuffledQuestionItem(q) : buildOrderedQuestionItem(q)));
+        const now = Date.now();
+        const durationMinutes = exam.durationMinutes || 60;
+        return {
+          id: "final-" + exam.id + "-" + now,
+          examId: exam.id,
+          examNumber: exam.examNumber,
+          examTitle: exam.title,
+          shuffled: Boolean(shouldShuffle),
+          startedAt: now,
+          endTime: now + durationMinutes * 60 * 1000,
+          durationMinutes,
+          totalQuestions: items.length,
+          items,
+          userAnswers: {},
+          flagged: {},
+          currentIndex: 0
+        };
+      }
+
+      function startFinalTimer() {
+        stopFinalTimer();
+        uiState.finalTimerInterval = setInterval(() => {
+          if (!progress.activeFinalExam) { stopFinalTimer(); return; }
+          const remainingMs = progress.activeFinalExam.endTime - Date.now();
+          if (remainingMs <= 0) { handleAutoExpireFinal(); return; }
+          const timerEl = document.getElementById("finalTimerDisplay");
+          if (timerEl) {
+            const remSec = Math.ceil(remainingMs / 1000);
+            timerEl.textContent = "⏱ " + formatDurationMMSS(remSec);
+            timerEl.classList.toggle("warn", remSec <= 600 && remSec > 300);
+            timerEl.classList.toggle("danger", remSec <= 300);
+          }
+        }, 500);
+      }
+
+      function stopFinalTimer() {
+        if (uiState.finalTimerInterval) { clearInterval(uiState.finalTimerInterval); uiState.finalTimerInterval = null; }
+      }
+
+      function handleAutoExpireFinal() {
+        stopFinalTimer();
+        if (!progress.activeFinalExam) return;
+        const attempt = submitFinalExam(true, false);
+        uiState.view = "final";
+        uiState.finalTab = "history";
+        uiState.finalReviewAttemptId = attempt.id;
+        uiState.finalReviewFilter = "all";
+        render();
+        openModal({
+          title: "Hết thời gian làm Đề thi cuối kì!",
+          body: attempt.examTitle + " đã hết giờ. Hệ thống đã tự động nộp bài và chấm điểm.\nĐiểm của bạn: " + attempt.score10 + " / 10 (" + attempt.correctCount + "/" + attempt.totalQuestions + " câu đúng).",
+          actions: [{ label: "Xem chi tiết kết quả", className: "btn-primary" }]
+        });
+      }
+
+      function submitFinalExam(autoSubmitted, silentSave) {
+        const exam = progress.activeFinalExam;
+        if (!exam) return null;
+        stopFinalTimer();
+
+        const submittedAt = autoSubmitted ? Math.min(Date.now(), exam.endTime) : Date.now();
+        const durationSec = Math.max(1, Math.round((submittedAt - exam.startedAt) / 1000));
+        let correctCount = 0, wrongCount = 0, blankCount = 0;
+        const byChapter = {};
+
+        exam.items.forEach((item, idx) => {
+          if (!byChapter[item.chapter]) {
+            const chObj = CHAPTERS.find((c) => c.id === item.chapter);
+            byChapter[item.chapter] = { chapterId: item.chapter, name: chObj ? chObj.name : ("Chương " + item.chapter), total: 0, correct: 0 };
+          }
+          byChapter[item.chapter].total++;
+          const sel = exam.userAnswers[idx];
+          if (!sel || sel.length === 0) {
+            blankCount++;
+          } else {
+            const isCorrect = sel.slice().sort().join(",") === item.correct.slice().sort().join(",");
+            if (isCorrect) {
+              correctCount++;
+              byChapter[item.chapter].correct++;
+              recordCorrectOnMistake(item.qId);
+            } else {
+              wrongCount++;
+              recordMistake(item.qId, item.chapter);
+            }
+          }
+        });
+
+        logDailyActivity("exams", 1);
+        logDailyActivity("questions", correctCount + wrongCount);
+
+        const score10 = exam.totalQuestions > 0 ? Number(((correctCount / exam.totalQuestions) * 10).toFixed(2)) : 0;
+        const chapterBreakdown = Object.values(byChapter).sort((a, b) => a.chapterId - b.chapterId).map((c) => ({
+          ...c,
+          score10: c.total > 0 ? Number(((c.correct / c.total) * 10).toFixed(2)) : 0
+        }));
+
+        const attempt = {
+          id: exam.id,
+          examId: exam.examId,
+          examNumber: exam.examNumber,
+          examTitle: exam.examTitle,
+          shuffled: Boolean(exam.shuffled),
+          startedAt: exam.startedAt,
+          submittedAt,
+          autoSubmitted: Boolean(autoSubmitted),
+          durationSec,
+          score10,
+          totalQuestions: exam.totalQuestions,
+          correctCount,
+          wrongCount,
+          blankCount,
+          chapterBreakdown,
+          items: exam.items,
+          userAnswers: exam.userAnswers,
+          flagged: exam.flagged
+        };
+
+        progress.finalHistory.unshift(attempt);
+        progress.activeFinalExam = null;
+        saveProgressNow(Boolean(silentSave));
+        checkBackupReminder();
+        return attempt;
+      }
+
+      // Thống kê riêng của kho Đề thi cuối kì (không lẫn với kho chương)
+      function getFinalBankStats() {
+        const allFinalQs = FINAL_EXAMS.reduce((acc, ex) => acc.concat(ex.questions), []);
+        const loadedExams = FINAL_EXAMS.filter((ex) => ex.questions.length > 0);
+        const byChapter = {};
+        STANDARD_CHAPTERS.forEach((c) => { byChapter[c.id] = { chapterId: c.id, name: c.name, total: 0, answered: 0, correct: 0 }; });
+
+        let practicedCount = 0, practicedCorrect = 0;
+        allFinalQs.forEach((q) => {
+          if (byChapter[q.chapter]) byChapter[q.chapter].total++;
+          const rec = progress.finalAnswers[q.id];
+          if (rec) {
+            practicedCount++;
+            if (rec.isCorrect) practicedCorrect++;
+            if (byChapter[q.chapter]) {
+              byChapter[q.chapter].answered++;
+              if (rec.isCorrect) byChapter[q.chapter].correct++;
+            }
+          }
+        });
+
+        const examChStats = {};
+        STANDARD_CHAPTERS.forEach((c) => { examChStats[c.id] = { total: 0, correct: 0 }; });
+        progress.finalHistory.forEach((att) => {
+          (att.chapterBreakdown || []).forEach((cb) => {
+            if (examChStats[cb.chapterId]) {
+              examChStats[cb.chapterId].total += cb.total;
+              examChStats[cb.chapterId].correct += cb.correct;
+            }
+          });
+        });
+
+        const chapterAccuracy = STANDARD_CHAPTERS.map((c) => {
+          const p = byChapter[c.id];
+          const e = examChStats[c.id];
+          const totalAttempts = p.answered + e.total;
+          const totalCorrect = p.correct + e.correct;
+          return {
+            chapterId: c.id,
+            name: c.name,
+            totalInBank: p.total,
+            attempts: totalAttempts,
+            accuracyPct: totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0
+          };
+        });
+
+        const examSummaries = FINAL_EXAMS.map((ex) => {
+          const atts = progress.finalHistory.filter((a) => a.examId === ex.id);
+          const latest = atts.length ? atts[0].score10 : null;
+          const best = atts.length ? Math.max(...atts.map((a) => a.score10)) : null;
+          const isInProgress = Boolean(progress.activeFinalExam && progress.activeFinalExam.examId === ex.id);
+          return { exam: ex, attemptsCount: atts.length, latestScore: latest, bestScore: best, isInProgress };
+        });
+
+        const completedUniqueExams = examSummaries.filter((s) => s.attemptsCount > 0).length;
+        const avgScore = progress.finalHistory.length
+          ? Number((progress.finalHistory.reduce((s, a) => s + a.score10, 0) / progress.finalHistory.length).toFixed(2))
+          : 0;
+        const bestOverall = progress.finalHistory.length
+          ? Math.max(...progress.finalHistory.map((a) => a.score10))
+          : 0;
+
+        return {
+          totalQuestions: allFinalQs.length,
+          loadedExamsCount: loadedExams.length,
+          practicedCount,
+          practicedAccuracyPct: practicedCount > 0 ? Math.round((practicedCorrect / practicedCount) * 100) : 0,
+          totalAttempts: progress.finalHistory.length,
+          completedUniqueExams,
+          avgScore,
+          bestOverall,
+          chapterAccuracy,
+          examSummaries
+        };
+      }
+
       /* =========================================================
          6. CHỈ SỐ & GỢI Ý CHƯƠNG YẾU
          ========================================================= */
@@ -1885,6 +2265,7 @@
                   className: "btn-primary",
                   onClick: () => {
                     stopMockTimer();
+                    stopFinalTimer();
                     progress = normalizeProgress(parsed);
                     applyTheme(progress.theme);
                     saveProgressNow(false);
@@ -1896,6 +2277,14 @@
                         return;
                       }
                       startMockTimer();
+                    }
+                    if (progress.activeFinalExam) {
+                      if (Date.now() >= progress.activeFinalExam.endTime) {
+                        handleAutoExpireFinal();
+                        showToast("Đã nhập JSON và tự chấm Đề cuối kì quá giờ.");
+                        return;
+                      }
+                      startFinalTimer();
                     }
                     render();
                     showToast("Đã nhập tiến trình từ file JSON thành công.");
@@ -1921,6 +2310,7 @@
               className: "btn-danger",
               onClick: () => {
                 stopMockTimer();
+                stopFinalTimer();
                 const currentTheme = progress.theme;
                 progress = createDefaultProgress();
                 progress.theme = currentTheme;
@@ -1928,6 +2318,7 @@
                 uiState.quizIndex = 0;
                 uiState.fcIndex = 0;
                 uiState.reviewAttemptId = null;
+                uiState.finalReviewAttemptId = null;
                 uiState.mistakeDrill = null;
                 render();
                 showToast("Đã xóa toàn bộ tiến trình học tập.");
@@ -1955,6 +2346,7 @@
         if (uiState.view === "home") renderHome(root);
         else if (uiState.view === "chapters") renderChaptersPage(root);
         else if (uiState.view === "chapter-detail") renderChapterDetail(root);
+        else if (uiState.view === "final") renderFinalPage(root);
         else if (uiState.view === "mock") renderMockPage(root);
         else if (uiState.view === "mistakes") renderMistakeBookPage(root);
         else if (uiState.view === "stats") renderStatsPage(root);
@@ -1982,12 +2374,18 @@
         const g = getGlobalStats();
         const streak = computeStudyStreak();
         const activeExam = progress.activeMockExam;
-        const activeBannerHtml = activeExam ? `
-          <div class="exp-tip" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        const activeFinal = progress.activeFinalExam;
+        const activeBannerHtml = (activeExam ? `
+          <div class="exp-tip" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <span>⏱ <strong>Bạn có bài Thi thử đang làm dở</strong> (Đã làm ${Object.keys(activeExam.userAnswers).length}/${activeExam.totalQuestions} câu · Còn ${formatDurationMMSS(Math.ceil((activeExam.endTime - Date.now()) / 1000))}).</span>
-            <button class="btn btn-gold btn-sm" id="homeResumeMockBtn">Tiếp tục làm bài ngay</button>
+            <button class="btn btn-gold btn-sm" id="homeResumeMockBtn">Tiếp tục Thi thử</button>
           </div>
-        ` : "";
+        ` : "") + (activeFinal ? `
+          <div class="exp-tip" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span>🎓 <strong>Bạn có ${escapeHtml(activeFinal.examTitle)} đang làm dở</strong> (Đã làm ${Object.keys(activeFinal.userAnswers).length}/${activeFinal.totalQuestions} câu · Còn ${formatDurationMMSS(Math.ceil((activeFinal.endTime - Date.now()) / 1000))}).</span>
+            <button class="btn btn-gold btn-sm" id="homeResumeFinalBtn">Tiếp tục Đề cuối kì</button>
+          </div>
+        ` : "");
 
         root.innerHTML = `
           ${activeBannerHtml}
@@ -1997,7 +2395,8 @@
               <p>Hệ thống bám sát 100% slide bài giảng, tóm tắt môn học và bộ câu hỏi chuẩn 9 chương. Hỗ trợ Thi thử, Sổ lỗi sai thông minh, Thống kê và Tìm kiếm nhanh.</p>
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button class="btn btn-gold" id="heroStartMockBtn">📝 Vào Thi thử (40 câu)</button>
+              <button class="btn btn-gold" id="heroStartFinalBtn">🎓 Đề thi cuối kì (10 đề)</button>
+              <button class="btn btn-outline" id="heroStartMockBtn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">📝 Thi thử ngẫu nhiên</button>
               <button class="btn btn-outline" id="heroStartCh1Btn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Ôn Chương 1</button>
               <button class="btn btn-outline" id="heroAllChaptersBtn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Xem cả 9 chương</button>
             </div>
@@ -2049,6 +2448,9 @@
 
         const resumeBtn = document.getElementById("homeResumeMockBtn");
         if (resumeBtn) resumeBtn.addEventListener("click", () => { uiState.view = "mock"; uiState.mockTab = "exam"; render(); });
+        const resumeFinalBtn = document.getElementById("homeResumeFinalBtn");
+        if (resumeFinalBtn) resumeFinalBtn.addEventListener("click", () => { uiState.view = "final"; uiState.finalTab = "exam"; render(); });
+        document.getElementById("heroStartFinalBtn").addEventListener("click", () => { uiState.view = "final"; uiState.finalTab = "list"; render(); });
         document.getElementById("heroStartMockBtn").addEventListener("click", () => { uiState.view = "mock"; uiState.mockTab = "exam"; render(); });
         document.getElementById("heroStartCh1Btn").addEventListener("click", () => openChapter(1, "quiz"));
         document.getElementById("heroAllChaptersBtn").addEventListener("click", () => { uiState.view = "chapters"; render(); });
@@ -2325,7 +2727,9 @@
                 </div>
                 <button class="btn btn-sm ${isBookmarked ? "btn-gold" : "btn-outline"}" id="bookmarkBtn">${isBookmarked ? "★ Đã đánh dấu câu khó" : "☆ Đánh dấu câu khó"}</button>
               </div>
+              <div style="margin-bottom:6px;">${q.bank === "final" ? `<span class="badge badge-final">Cuối kì – Đề ${q.examNumber}</span>` : `<span class="badge">Kho Chương</span>`}</div>
               <div class="question-text">${escapeHtml(q.question)}</div>
+              ${q.svg ? `<div class="question-svg-wrap">${q.svg}</div>` : ""}
               <div class="options-list">${optionsHtml}</div>
               ${isMulti && !rec ? `<div style="margin-top:14px;"><button class="btn btn-primary" id="submitMultiBtn" ${uiState.multiSelection.length === 0 ? "disabled" : ""}>Kiểm tra đáp án (${uiState.multiSelection.length} đã chọn)</button></div>` : ""}
               ${explanationHtml}
@@ -2388,6 +2792,570 @@
         render();
       }
 
+
+      /* =========================================================
+         8.2B. TRANG ĐỀ THI CUỐI KÌ (10 ĐỀ – KHO FINAL RIÊNG BIỆT)
+         ========================================================= */
+      function renderFinalPage(root) {
+        if (uiState.finalReviewAttemptId) {
+          const attempt = progress.finalHistory.find((a) => a.id === uiState.finalReviewAttemptId);
+          if (attempt) { renderFinalReview(root, attempt); return; }
+          uiState.finalReviewAttemptId = null;
+        }
+
+        const fStats = getFinalBankStats();
+        root.innerHTML = `
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Đề thi cuối kì (10 đề chuẩn: Đề 11 – Đề 20)</h2>
+              <div class="section-subtitle">Kho đề thi cuối kì tách biệt hoàn toàn với kho Ôn theo chương · Đã nạp ${fStats.loadedExamsCount}/10 đề (${fStats.totalQuestions} câu)</div>
+            </div>
+          </div>
+          <div class="mode-tabs" role="tablist">
+            <button class="mode-tab ${uiState.finalTab === "list" ? "active" : ""}" data-final-tab="list">📋 Danh sách 10 đề</button>
+            <button class="mode-tab ${uiState.finalTab === "exam" ? "active" : ""}" data-final-tab="exam">⏱ Phòng thi${progress.activeFinalExam ? " ●" : ""}</button>
+            <button class="mode-tab ${uiState.finalTab === "practice" ? "active" : ""}" data-final-tab="practice">📖 Luyện từng đề</button>
+            <button class="mode-tab ${uiState.finalTab === "by-chapter" ? "active" : ""}" data-final-tab="by-chapter">🗂 Luyện câu cuối kì theo chương</button>
+            <button class="mode-tab ${uiState.finalTab === "history" ? "active" : ""}" data-final-tab="history">🏆 Lịch sử (${progress.finalHistory.length})</button>
+          </div>
+          <div id="finalTabContainer"></div>
+        `;
+
+        root.querySelectorAll("[data-final-tab]").forEach((btn) => btn.addEventListener("click", () => {
+          uiState.finalTab = btn.dataset.finalTab;
+          render();
+        }));
+
+        const container = document.getElementById("finalTabContainer");
+        if (uiState.finalTab === "list") renderFinalListTab(container);
+        else if (uiState.finalTab === "exam") renderFinalExamTab(container);
+        else if (uiState.finalTab === "practice") renderFinalPracticeTab(container);
+        else if (uiState.finalTab === "by-chapter") renderFinalByChapterTab(container);
+        else renderFinalHistoryTab(container);
+      }
+
+      function renderFinalListTab(container) {
+        const fStats = getFinalBankStats();
+        const active = progress.activeFinalExam;
+
+        const resumeBanner = active ? `
+          <div class="exp-tip" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span>⏱ <strong>Đang làm dở ${escapeHtml(active.examTitle)}</strong> (Đã làm ${Object.keys(active.userAnswers).length}/${active.totalQuestions} câu · Còn ${formatDurationMMSS(Math.ceil((active.endTime - Date.now()) / 1000))}).</span>
+            <button class="btn btn-gold btn-sm" id="finalBannerResumeBtn">Vào làm tiếp ngay →</button>
+          </div>
+        ` : "";
+
+        const cardsHtml = fStats.examSummaries.map((s) => {
+          const ex = s.exam;
+          const hasData = ex.questions.length > 0;
+          let statusBadge = `<span class="badge">Chưa làm</span>`;
+          if (!hasData) statusBadge = `<span class="badge">Chờ nạp (Bước 3)</span>`;
+          else if (s.isInProgress) statusBadge = `<span class="badge badge-gold">● Đang làm dở</span>`;
+          else if (s.attemptsCount > 0) statusBadge = `<span class="badge badge-success">✓ Đã nộp (${s.attemptsCount} lần)</span>`;
+
+          return `
+            <article class="card final-exam-card ${hasData ? "" : "is-empty"}">
+              <div>
+                <div class="chapter-top">
+                  <span class="badge badge-final">Đề ${ex.examNumber}</span>
+                  ${statusBadge}
+                </div>
+                <h3 style="font-size:17px; font-weight:800; margin-top:6px;">${escapeHtml(ex.title)}</h3>
+                <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">${ex.questions.length} câu hỏi · ${ex.durationMinutes} phút</div>
+                <div class="status-row" style="margin-top:8px; font-size:13px;">
+                  <span>Điểm gần nhất</span>
+                  <strong>${s.latestScore !== null ? s.latestScore + " / 10" : "—"}</strong>
+                </div>
+                <div class="status-row" style="border-bottom:none; font-size:13px;">
+                  <span>Điểm cao nhất</span>
+                  <strong style="color:var(--success-text);">${s.bestScore !== null ? s.bestScore + " / 10" : "—"}</strong>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+                <button class="btn ${s.isInProgress ? "btn-gold" : "btn-primary"} btn-sm" data-start-final-exam="${ex.id}" ${hasData ? "" : "disabled"}>${s.isInProgress ? "▶ Làm tiếp" : "⏱ Thi chuẩn 60p"}</button>
+                <button class="btn btn-outline btn-sm" data-practice-final-exam="${ex.id}" ${hasData ? "" : "disabled"}>📖 Luyện tự do</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        container.innerHTML = `
+          ${resumeBanner}
+          <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <strong>Cài đặt khi bấm "Thi chuẩn 60p":</strong>
+              <span style="font-size:13.5px; color:var(--text-secondary); margin-left:6px;">Mặc định giữ nguyên thứ tự câu &amp; phương án đúng như đề thi gốc.</span>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="finalShuffleToggle" ${uiState.finalShuffleOnStart ? "checked" : ""} />
+              <span>Trộn thứ tự câu &amp; phương án</span>
+            </label>
+          </div>
+          <div class="chapters-grid">${cardsHtml}</div>
+        `;
+
+        const resumeBtn = document.getElementById("finalBannerResumeBtn");
+        if (resumeBtn) resumeBtn.addEventListener("click", () => { uiState.finalTab = "exam"; render(); });
+        document.getElementById("finalShuffleToggle").addEventListener("change", (e) => { uiState.finalShuffleOnStart = e.target.checked; });
+
+        container.querySelectorAll("[data-start-final-exam]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const examId = btn.dataset.startFinalExam;
+            if (progress.activeFinalExam && progress.activeFinalExam.examId === examId) {
+              uiState.finalTab = "exam"; render(); return;
+            }
+            const startNow = () => {
+              const session = generateFinalExamSession(examId, uiState.finalShuffleOnStart);
+              if (!session) { showToast("Đề này chưa có dữ liệu.", true); return; }
+              progress.activeFinalExam = session;
+              saveProgressNow(false);
+              startFinalTimer();
+              uiState.finalTab = "exam";
+              render();
+              showToast("Đã bắt đầu " + session.examTitle + (session.shuffled ? " (đã trộn thứ tự)." : " (đúng thứ tự đề gốc)."));
+            };
+            if (progress.activeFinalExam) {
+              openModal({
+                title: "Đang có đề cuối kì làm dở",
+                body: "Bạn đang làm dở " + progress.activeFinalExam.examTitle + ". Bắt đầu đề mới sẽ nộp và chấm điểm đề đang làm dở trước. Tiếp tục?",
+                actions: [
+                  { label: "Hủy", className: "btn-outline" },
+                  { label: "Nộp đề cũ & thi đề mới", className: "btn-gold", onClick: () => { submitFinalExam(false, true); startNow(); } }
+                ]
+              });
+            } else startNow();
+          });
+        });
+
+        container.querySelectorAll("[data-practice-final-exam]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            uiState.finalPracticeExamId = btn.dataset.practiceFinalExam;
+            uiState.finalPracticeFilter = "all";
+            uiState.finalPracticeIndex = 0;
+            uiState.finalPracticeMultiSel = [];
+            uiState.finalTab = "practice";
+            render();
+          });
+        });
+      }
+
+      function renderFinalExamTab(container) {
+        const exam = progress.activeFinalExam;
+        if (!exam) {
+          container.innerHTML = `
+            <div class="card placeholder-box">
+              <div class="placeholder-icon">🎓</div>
+              <h3>Chưa có Đề thi cuối kì nào đang làm</h3>
+              <p class="section-subtitle" style="margin:8px 0 16px;">Hãy chọn một đề trong danh sách 10 đề để bắt đầu mô phỏng thi thật (40 câu · 60 phút).</p>
+              <button class="btn btn-primary" id="finalGoListBtn">← Về Danh sách 10 đề</button>
+            </div>
+          `;
+          document.getElementById("finalGoListBtn").addEventListener("click", () => { uiState.finalTab = "list"; render(); });
+          return;
+        }
+
+        const remainingMs = exam.endTime - Date.now();
+        if (remainingMs <= 0) { handleAutoExpireFinal(); return; }
+        startFinalTimer();
+
+        const idx = Math.min(Math.max(0, exam.currentIndex || 0), exam.items.length - 1);
+        exam.currentIndex = idx;
+        const item = exam.items[idx];
+        const selected = exam.userAnswers[idx] || [];
+        const isFlagged = Boolean(exam.flagged[idx]);
+        const answeredCount = Object.values(exam.userAnswers).filter((a) => Array.isArray(a) && a.length > 0).length;
+        const isMulti = item.type === "multi" || item.correct.length > 1;
+        const remSec = Math.ceil(remainingMs / 1000);
+        const timerClass = remSec <= 300 ? "danger" : (remSec <= 600 ? "warn" : "");
+
+        const optionsHtml = item.options.map((opt) => `<button class="option-btn ${selected.includes(opt.key) ? "selected" : ""}" data-final-opt="${opt.key}"><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></button>`).join("");
+        const navGridHtml = exam.items.map((_, i) => {
+          const hasAns = Array.isArray(exam.userAnswers[i]) && exam.userAnswers[i].length > 0;
+          const cls = ["q-cell", hasAns ? "answered" : "", i === idx ? "current" : "", exam.flagged[i] ? "flagged" : ""].filter(Boolean).join(" ");
+          return `<button class="${cls}" data-final-jump="${i}">${i + 1}</button>`;
+        }).join("");
+
+        container.innerHTML = `
+          <div class="exam-sticky-bar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span class="badge badge-final">${escapeHtml(exam.examTitle)}${exam.shuffled ? " · Đã trộn" : " · Đề gốc"}</span>
+              <div class="timer-pill ${timerClass}" id="finalTimerDisplay">⏱ ${formatDurationMMSS(remSec)}</div>
+              <span class="badge">Đã làm: ${answeredCount} / ${exam.totalQuestions}</span>
+              <span class="badge badge-gold">Xem lại: ${Object.values(exam.flagged).filter(Boolean).length}</span>
+            </div>
+            <button class="btn btn-gold" id="submitFinalBtn">📤 Nộp bài</button>
+          </div>
+          <div class="exam-layout">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;"><span class="badge">Câu ${idx + 1} / ${exam.totalQuestions}</span><span class="badge">Chương ${item.chapter}</span>${isMulti ? `<span class="badge badge-gold">Chọn nhiều đáp án</span>` : ""}</div>
+                <button class="btn btn-sm ${isFlagged ? "btn-gold" : "btn-outline"}" id="finalFlagBtn">${isFlagged ? "🚩 Đã đánh dấu xem lại" : "🏳 Đánh dấu xem lại"}</button>
+              </div>
+              <div class="question-text">${escapeHtml(item.question)}</div>
+              ${item.svg ? `<div class="question-svg-wrap">${item.svg}</div>` : ""}
+              <div class="options-list">${optionsHtml}</div>
+              <div class="quiz-nav">
+                <button class="btn btn-outline" id="finalPrevBtn" ${idx === 0 ? "disabled" : ""}>← Câu trước</button>
+                <button class="btn btn-primary" id="finalNextBtn" ${idx >= exam.items.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+              </div>
+              <div class="shortcut-hint">Phím tắt: A / B / C / D chọn đáp án · ← / → chuyển câu · F đánh dấu xem lại</div>
+            </div>
+            <aside class="card nav-grid-card">
+              <div style="font-weight:700; font-size:14.5px;">Bảng điều hướng câu hỏi</div>
+              <div class="q-grid">${navGridHtml}</div>
+              <div class="legend-row">
+                <span><span class="legend-dot" style="background:var(--navy-800);"></span>Đã làm</span>
+                <span><span class="legend-dot" style="background:var(--bg-surface); border:1px solid var(--border-color);"></span>Chưa làm</span>
+                <span><span class="legend-dot" style="background:var(--gold-500); border-radius:50%;"></span>Xem lại</span>
+              </div>
+            </aside>
+          </div>
+        `;
+
+        container.querySelectorAll("[data-final-opt]").forEach((btn) => btn.addEventListener("click", () => selectFinalOption(idx, btn.dataset.finalOpt, isMulti)));
+        container.querySelectorAll("[data-final-jump]").forEach((btn) => btn.addEventListener("click", () => { exam.currentIndex = Number(btn.dataset.finalJump); saveProgressNow(true); render(); }));
+        document.getElementById("finalFlagBtn").addEventListener("click", () => { if (exam.flagged[idx]) delete exam.flagged[idx]; else exam.flagged[idx] = true; saveProgressNow(true); render(); });
+        document.getElementById("finalPrevBtn").addEventListener("click", () => { if (idx > 0) { exam.currentIndex = idx - 1; saveProgressNow(true); render(); } });
+        document.getElementById("finalNextBtn").addEventListener("click", () => { if (idx < exam.items.length - 1) { exam.currentIndex = idx + 1; saveProgressNow(true); render(); } });
+        document.getElementById("submitFinalBtn").addEventListener("click", () => {
+          const blankCount = exam.totalQuestions - answeredCount;
+          const flagCount = Object.values(exam.flagged).filter(Boolean).length;
+          openModal({
+            title: "Xác nhận nộp " + exam.examTitle + "?",
+            body: "Đã làm: " + answeredCount + "/" + exam.totalQuestions + " câu.\nChưa làm (bỏ trống): " + blankCount + " câu.\nĐang đánh dấu xem lại: " + flagCount + " câu.",
+            actions: [
+              { label: "Quay lại làm tiếp", className: "btn-outline" },
+              { label: "Nộp bài ngay", className: "btn-gold", onClick: () => { const attempt = submitFinalExam(false, false); uiState.finalTab = "history"; uiState.finalReviewAttemptId = attempt.id; uiState.finalReviewFilter = "all"; render(); } }
+            ]
+          });
+        });
+      }
+
+      function selectFinalOption(idx, key, isMulti) {
+        const exam = progress.activeFinalExam;
+        if (!exam) return;
+        if (isMulti) {
+          const cur = Array.isArray(exam.userAnswers[idx]) ? exam.userAnswers[idx].slice() : [];
+          const pos = cur.indexOf(key);
+          if (pos >= 0) cur.splice(pos, 1);
+          else cur.push(key);
+          exam.userAnswers[idx] = cur.sort();
+        } else {
+          exam.userAnswers[idx] = [key];
+        }
+        saveProgressNow(true);
+        render();
+      }
+
+      function renderFinalReview(root, attempt) {
+        const filtered = attempt.items.map((item, idx) => {
+          const sel = attempt.userAnswers[idx] || [];
+          const isBlank = sel.length === 0;
+          const isCorrect = !isBlank && sel.slice().sort().join(",") === item.correct.slice().sort().join(",");
+          const isFlagged = Boolean(attempt.flagged && attempt.flagged[idx]);
+          return { item, idx, sel, isBlank, isCorrect, isFlagged };
+        }).filter((row) => {
+          if (uiState.finalReviewFilter === "correct") return row.isCorrect;
+          if (uiState.finalReviewFilter === "wrong") return !row.isBlank && !row.isCorrect;
+          if (uiState.finalReviewFilter === "blank") return row.isBlank;
+          if (uiState.finalReviewFilter === "flagged") return row.isFlagged;
+          return true;
+        });
+
+        const chapterRowsHtml = attempt.chapterBreakdown.map((c) => `<tr><td>Chương ${c.chapterId}: ${escapeHtml(c.name)}</td><td><strong>${c.correct} / ${c.total}</strong></td><td>${c.total > 0 ? Math.round((c.correct / c.total) * 100) : 0}%</td><td><strong>${c.score10} / 10</strong></td></tr>`).join("");
+        const reviewItemsHtml = filtered.map((row) => {
+          const isBm = Boolean(progress.bookmarks[row.item.qId]);
+          const optsHtml = row.item.options.map((opt) => {
+            let cls = "option-btn";
+            if (row.item.correct.includes(opt.key)) cls += " is-correct";
+            else if (row.sel.includes(opt.key)) cls += " is-wrong";
+            return `<div class="${cls}" style="cursor:default;"><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></div>`;
+          }).join("");
+          return `
+            <article class="card review-item">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <span class="badge">Câu ${row.idx + 1} / ${attempt.totalQuestions}</span>
+                  <span class="badge badge-final">Đề ${attempt.examNumber}</span>
+                  <span class="badge">Chương ${row.item.chapter}</span>
+                  ${row.isFlagged ? `<span class="badge badge-gold">🚩 Xem lại</span>` : ""}
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <button class="btn btn-sm ${isBm ? "btn-gold" : "btn-outline"}" data-final-rev-bm="${row.item.qId}">${isBm ? "★ Đã đánh dấu khó" : "☆ Đánh dấu câu khó"}</button>
+                  <span class="badge ${row.isBlank ? "" : (row.isCorrect ? "badge-success" : "badge-danger")}">${row.isBlank ? "Bỏ trống" : (row.isCorrect ? "Đúng" : "Sai")}</span>
+                </div>
+              </div>
+              <div class="question-text">${escapeHtml(row.item.question)}</div>
+              ${row.item.svg ? `<div class="question-svg-wrap">${row.item.svg}</div>` : ""}
+              <div class="options-list">${optsHtml}</div>
+              ${renderMappedExplanationHtml(row.item, row.sel, row.isCorrect)}
+            </article>
+          `;
+        }).join("");
+
+        root.innerHTML = `
+          <div style="margin-bottom:14px;"><button class="btn btn-outline btn-sm" id="backFromFinalReviewBtn">← Quay lại Đề thi cuối kì</button></div>
+          <section class="score-hero">
+            <div>
+              <div style="font-size:13px; color:#b7ccf0; margin-bottom:4px;">${escapeHtml(attempt.examTitle)} ${attempt.shuffled ? "· (Đã trộn)" : "· (Đề gốc)"} · Nộp lúc ${escapeHtml(new Date(attempt.submittedAt).toLocaleString("vi-VN"))} ${attempt.autoSubmitted ? "· (Tự nộp khi hết giờ)" : ""}</div>
+              <h2 style="font-size:24px; font-weight:800;">Kết quả ${escapeHtml(attempt.examTitle)}</h2>
+              <div style="color:#d6e4fb; margin-top:6px;">Thời gian: <strong>${escapeHtml(formatDurationVietnamese(attempt.durationSec))}</strong> · Đúng: <strong>${attempt.correctCount}</strong> · Sai: <strong>${attempt.wrongCount}</strong> · Bỏ trống: <strong>${attempt.blankCount}</strong></div>
+            </div>
+            <div style="text-align:right;">
+              <div class="score-big">${attempt.score10} <span style="font-size:20px; color:#fff;">/ 10</span></div>
+              <div style="font-size:13px; color:#b7ccf0;">${attempt.wrongCount > 0 ? attempt.wrongCount + " câu sai đã lưu vào Sổ lỗi sai (nhãn Cuối kì)" : "Xuất sắc, không sai câu nào!"}</div>
+            </div>
+          </section>
+          <section class="card" style="margin-bottom:20px;"><h3 style="font-size:17px; font-weight:700; margin-bottom:10px;">Điểm chi tiết theo từng chương</h3><div class="theory-table-wrap"><table class="theory-table"><thead><tr><th>Chương</th><th>Số câu đúng</th><th>Tỷ lệ</th><th>Điểm thang 10</th></tr></thead><tbody>${chapterRowsHtml}</tbody></table></div></section>
+          <div class="filter-bar"><h3 style="font-size:18px; font-weight:800;">Xem lại toàn bộ ${attempt.totalQuestions} câu</h3><div class="filter-pills"><button class="pill ${uiState.finalReviewFilter === "all" ? "active" : ""}" data-frev-filter="all">Tất cả (${attempt.totalQuestions})</button><button class="pill ${uiState.finalReviewFilter === "correct" ? "active" : ""}" data-frev-filter="correct">Đúng (${attempt.correctCount})</button><button class="pill ${uiState.finalReviewFilter === "wrong" ? "active" : ""}" data-frev-filter="wrong">Sai (${attempt.wrongCount})</button><button class="pill ${uiState.finalReviewFilter === "blank" ? "active" : ""}" data-frev-filter="blank">Bỏ trống (${attempt.blankCount})</button><button class="pill ${uiState.finalReviewFilter === "flagged" ? "active" : ""}" data-frev-filter="flagged">Xem lại (${Object.values(attempt.flagged || {}).filter(Boolean).length})</button></div></div>
+          ${filtered.length ? reviewItemsHtml : `<div class="card placeholder-box"><p>Không có câu nào trong bộ lọc này.</p></div>`}
+        `;
+
+        document.getElementById("backFromFinalReviewBtn").addEventListener("click", () => { uiState.finalReviewAttemptId = null; render(); });
+        root.querySelectorAll("[data-frev-filter]").forEach((btn) => btn.addEventListener("click", () => { uiState.finalReviewFilter = btn.dataset.frevFilter; render(); }));
+        root.querySelectorAll("[data-final-rev-bm]").forEach((btn) => btn.addEventListener("click", () => toggleBookmark(btn.dataset.finalRevBm)));
+      }
+
+      // Chế độ luyện tập từng đề (không giới hạn thời gian, hiện đáp án ngay)
+      function renderFinalPracticeTab(container) {
+        const exam = FINAL_EXAMS.find((e) => e.id === uiState.finalPracticeExamId) || FINAL_EXAMS[0];
+        const selectOpts = FINAL_EXAMS.map((e) => `<option value="${e.id}" ${e.id === exam.id ? "selected" : ""}>${escapeHtml(e.title)} (${e.questions.length} câu)</option>`).join("");
+
+        const baseHtmlHeader = `
+          <div class="filter-bar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <label style="font-weight:700; font-size:14px;">Chọn đề:</label>
+              <select id="finalPracticeSelect" class="form-input">${selectOpts}</select>
+            </div>
+          </div>
+        `;
+
+        if (!exam.questions.length) {
+          container.innerHTML = baseHtmlHeader + `<div class="card placeholder-box"><div class="placeholder-icon">📂</div><h3>${escapeHtml(exam.title)} chưa nạp dữ liệu (sẽ nạp ở Bước 3)</h3></div>`;
+          document.getElementById("finalPracticeSelect").addEventListener("change", (e) => { uiState.finalPracticeExamId = e.target.value; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); });
+          return;
+        }
+
+        const total = exam.questions.length;
+        const answered = exam.questions.filter((q) => progress.finalAnswers[q.id]).length;
+        const wrong = exam.questions.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).length;
+        const bm = exam.questions.filter((q) => progress.bookmarks[q.id]).length;
+
+        const list = exam.questions.filter((q) => {
+          const rec = progress.finalAnswers[q.id];
+          if (uiState.finalPracticeFilter === "unanswered") return !rec;
+          if (uiState.finalPracticeFilter === "wrong") return rec && !rec.isCorrect;
+          if (uiState.finalPracticeFilter === "bookmarked") return Boolean(progress.bookmarks[q.id]);
+          return true;
+        });
+
+        const filterPills = `
+          <div class="filter-bar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <select id="finalPracticeSelect" class="form-input">${selectOpts}</select>
+            </div>
+            <div class="filter-pills">
+              <button class="pill ${uiState.finalPracticeFilter === "all" ? "active" : ""}" data-fp-filter="all">Tất cả (${total})</button>
+              <button class="pill ${uiState.finalPracticeFilter === "unanswered" ? "active" : ""}" data-fp-filter="unanswered">Chưa làm (${total - answered})</button>
+              <button class="pill ${uiState.finalPracticeFilter === "wrong" ? "active" : ""}" data-fp-filter="wrong">Làm sai (${wrong})</button>
+              <button class="pill ${uiState.finalPracticeFilter === "bookmarked" ? "active" : ""}" data-fp-filter="bookmarked">Đánh dấu (${bm})</button>
+            </div>
+          </div>
+        `;
+
+        if (!list.length) {
+          container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">✅</div><h3>Không có câu hỏi nào trong bộ lọc này</h3><button class="btn btn-primary" id="fpResetFilterBtn" style="margin-top:12px;">Xem tất cả câu</button></div></div>`;
+          document.getElementById("finalPracticeSelect").addEventListener("change", (e) => { uiState.finalPracticeExamId = e.target.value; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); });
+          container.querySelectorAll("[data-fp-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalPracticeFilter = b.dataset.fpFilter; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); }));
+          document.getElementById("fpResetFilterBtn").addEventListener("click", () => { uiState.finalPracticeFilter = "all"; uiState.finalPracticeIndex = 0; render(); });
+          return;
+        }
+
+        if (uiState.finalPracticeIndex >= list.length) uiState.finalPracticeIndex = Math.max(0, list.length - 1);
+        renderSingleFinalPracticeCard(container, filterPills, list, uiState.finalPracticeIndex, "practice");
+
+        document.getElementById("finalPracticeSelect").addEventListener("change", (e) => { uiState.finalPracticeExamId = e.target.value; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); });
+        container.querySelectorAll("[data-fp-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalPracticeFilter = b.dataset.fpFilter; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); }));
+      }
+
+      // Chế độ "Luyện câu cuối kì theo chương" (CHỈ trong kho final)
+      function renderFinalByChapterTab(container) {
+        const chOpts = STANDARD_CHAPTERS.map((c) => {
+          const count = FINAL_EXAMS.reduce((s, ex) => s + ex.questions.filter((q) => q.chapter === c.id).length, 0);
+          return `<option value="${c.id}" ${Number(uiState.finalByChapterId) === c.id ? "selected" : ""}>Chương ${c.id}: ${escapeHtml(c.name)} (${count} câu cuối kì)</option>`;
+        }).join("");
+
+        const chPool = FINAL_EXAMS.reduce((acc, ex) => acc.concat(ex.questions.filter((q) => q.chapter === Number(uiState.finalByChapterId))), []);
+        const total = chPool.length;
+        const answered = chPool.filter((q) => progress.finalAnswers[q.id]).length;
+        const wrong = chPool.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).length;
+        const bm = chPool.filter((q) => progress.bookmarks[q.id]).length;
+
+        const filterPills = `
+          <div class="filter-bar">
+            <select id="finalByChSelect" class="form-input">${chOpts}</select>
+            <div class="filter-pills">
+              <button class="pill ${uiState.finalByChapterFilter === "all" ? "active" : ""}" data-fbc-filter="all">Tất cả (${total})</button>
+              <button class="pill ${uiState.finalByChapterFilter === "unanswered" ? "active" : ""}" data-fbc-filter="unanswered">Chưa làm (${total - answered})</button>
+              <button class="pill ${uiState.finalByChapterFilter === "wrong" ? "active" : ""}" data-fbc-filter="wrong">Làm sai (${wrong})</button>
+              <button class="pill ${uiState.finalByChapterFilter === "bookmarked" ? "active" : ""}" data-fbc-filter="bookmarked">Đánh dấu (${bm})</button>
+            </div>
+          </div>
+        `;
+
+        const list = chPool.filter((q) => {
+          const rec = progress.finalAnswers[q.id];
+          if (uiState.finalByChapterFilter === "unanswered") return !rec;
+          if (uiState.finalByChapterFilter === "wrong") return rec && !rec.isCorrect;
+          if (uiState.finalByChapterFilter === "bookmarked") return Boolean(progress.bookmarks[q.id]);
+          return true;
+        });
+
+        if (!list.length) {
+          container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">🗂</div><h3>Chưa có câu hỏi cuối kì nào trong chương/bộ lọc này</h3></div></div>`;
+          document.getElementById("finalByChSelect").addEventListener("change", (e) => { uiState.finalByChapterId = Number(e.target.value); uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); });
+          container.querySelectorAll("[data-fbc-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalByChapterFilter = b.dataset.fbcFilter; uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); }));
+          return;
+        }
+
+        if (uiState.finalByChapterIndex >= list.length) uiState.finalByChapterIndex = Math.max(0, list.length - 1);
+        renderSingleFinalPracticeCard(container, filterPills, list, uiState.finalByChapterIndex, "by-chapter");
+
+        document.getElementById("finalByChSelect").addEventListener("change", (e) => { uiState.finalByChapterId = Number(e.target.value); uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); });
+        container.querySelectorAll("[data-fbc-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalByChapterFilter = b.dataset.fbcFilter; uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); }));
+      }
+
+      function renderSingleFinalPracticeCard(container, headerHtml, list, curIdx, modeKey) {
+        const q = list[curIdx];
+        const rec = progress.finalAnswers[q.id] || null;
+        const isBm = Boolean(progress.bookmarks[q.id]);
+        const isMulti = q.type === "multi" || (Array.isArray(q.correct) && q.correct.length > 1);
+        const multiSel = modeKey === "practice" ? uiState.finalPracticeMultiSel : uiState.finalByChapterMultiSel;
+
+        const optionsHtml = q.options.map((opt) => {
+          let cls = "option-btn";
+          if (rec) {
+            if (q.correct.includes(opt.key)) cls += " is-correct";
+            else if (rec.selected.includes(opt.key)) cls += " is-wrong";
+          } else if (isMulti && multiSel.includes(opt.key)) cls += " selected";
+          return `<button class="${cls}" data-fp-opt="${opt.key}" ${rec ? "disabled" : ""}><span class="option-key">${opt.key}</span><span>${escapeHtml(opt.text)}</span></button>`;
+        }).join("");
+
+        let expHtml = "";
+        if (rec) {
+          const fakeItem = { qId: q.id, correct: q.correct, options: q.options.map((o) => ({ key: o.key, origKey: o.key, text: o.text })) };
+          expHtml = renderMappedExplanationHtml(fakeItem, rec.selected, rec.isCorrect);
+        }
+
+        container.innerHTML = `
+          <div class="quiz-card">
+            ${headerHtml}
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="badge">Câu ${curIdx + 1} / ${list.length}</span>
+                  <span class="badge badge-final">Cuối kì – Đề ${q.examNumber}</span>
+                  <span class="badge">Chương ${q.chapter}</span>
+                  ${isMulti ? `<span class="badge badge-gold">Chọn nhiều đáp án</span>` : ""}
+                  ${q.flagCheck ? `<span class="badge badge-warn">⚠ Cần kiểm tra</span>` : ""}
+                </div>
+                <button class="btn btn-sm ${isBm ? "btn-gold" : "btn-outline"}" id="fpBookmarkBtn">${isBm ? "★ Đã đánh dấu câu khó" : "☆ Đánh dấu câu khó"}</button>
+              </div>
+              <div class="question-text">${escapeHtml(q.question)}</div>
+              ${q.svg ? `<div class="question-svg-wrap">${q.svg}</div>` : ""}
+              <div class="options-list">${optionsHtml}</div>
+              ${isMulti && !rec ? `<div style="margin-top:14px;"><button class="btn btn-primary" id="fpSubmitMultiBtn" ${multiSel.length === 0 ? "disabled" : ""}>Kiểm tra đáp án (${multiSel.length} đã chọn)</button></div>` : ""}
+              ${expHtml}
+              <div class="quiz-nav">
+                <button class="btn btn-outline" id="fpPrevBtn" ${curIdx === 0 ? "disabled" : ""}>← Câu trước</button>
+                <div style="display:flex; gap:8px;">
+                  ${rec ? `<button class="btn btn-outline btn-sm" id="fpRetryBtn">Làm lại câu này</button>` : ""}
+                  <button class="btn btn-primary" id="fpNextBtn" ${curIdx >= list.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const finalizeFinalPractice = (selectedKeys) => {
+          const isCorrect = q.correct.slice().sort().join(",") === selectedKeys.slice().sort().join(",");
+          const prev = progress.finalAnswers[q.id];
+          progress.finalAnswers[q.id] = { selected: selectedKeys, isCorrect, attempts: (prev ? prev.attempts : 0) + 1, updatedAt: Date.now() };
+          logDailyActivity("questions", 1);
+          if (isCorrect) recordCorrectOnMistake(q.id);
+          else recordMistake(q.id, q.chapter);
+          if (modeKey === "practice") uiState.finalPracticeMultiSel = [];
+          else uiState.finalByChapterMultiSel = [];
+          saveProgressNow(false);
+          render();
+        };
+
+        container.querySelectorAll("[data-fp-opt]").forEach((btn) => btn.addEventListener("click", () => {
+          if (rec) return;
+          const k = btn.dataset.fpOpt;
+          if (isMulti) {
+            const pos = multiSel.indexOf(k);
+            if (pos >= 0) multiSel.splice(pos, 1);
+            else multiSel.push(k);
+            render();
+          } else finalizeFinalPractice([k]);
+        }));
+        const mBtn = document.getElementById("fpSubmitMultiBtn");
+        if (mBtn) mBtn.addEventListener("click", () => { if (multiSel.length > 0) finalizeFinalPractice(multiSel.slice().sort()); });
+        document.getElementById("fpBookmarkBtn").addEventListener("click", () => toggleBookmark(q.id));
+        const rBtn = document.getElementById("fpRetryBtn");
+        if (rBtn) rBtn.addEventListener("click", () => { delete progress.finalAnswers[q.id]; saveProgressNow(true); render(); });
+        document.getElementById("fpPrevBtn").addEventListener("click", () => {
+          if (curIdx > 0) {
+            if (modeKey === "practice") { uiState.finalPracticeIndex--; uiState.finalPracticeMultiSel = []; }
+            else { uiState.finalByChapterIndex--; uiState.finalByChapterMultiSel = []; }
+            render();
+          }
+        });
+        document.getElementById("fpNextBtn").addEventListener("click", () => {
+          if (curIdx < list.length - 1) {
+            if (modeKey === "practice") { uiState.finalPracticeIndex++; uiState.finalPracticeMultiSel = []; }
+            else { uiState.finalByChapterIndex++; uiState.finalByChapterMultiSel = []; }
+            render();
+          }
+        });
+      }
+
+      function renderFinalHistoryTab(container) {
+        if (!progress.finalHistory.length) {
+          container.innerHTML = `<div class="card placeholder-box"><div class="placeholder-icon">🏆</div><h3>Chưa có lịch sử nộp Đề thi cuối kì</h3><p class="section-subtitle" style="margin-top:6px;">Các lần làm bài sẽ được lưu bền vững để bạn so sánh điểm và xem lại lời giải.</p></div>`;
+          return;
+        }
+        const rows = progress.finalHistory.map((att, idx) => `
+          <tr>
+            <td><strong>#${progress.finalHistory.length - idx}</strong></td>
+            <td><strong>${escapeHtml(att.examTitle)}</strong> ${att.shuffled ? `<span class="badge">Trộn</span>` : `<span class="badge">Đề gốc</span>`}</td>
+            <td>${escapeHtml(new Date(att.submittedAt).toLocaleString("vi-VN"))}</td>
+            <td><strong style="color:${att.score10 >= 8 ? "var(--success-text)" : (att.score10 >= 5 ? "var(--warn-text)" : "var(--danger-text)")};">${att.score10} / 10</strong></td>
+            <td>${att.correctCount} đúng · ${att.wrongCount} sai · ${att.blankCount} trống</td>
+            <td>${escapeHtml(formatDurationVietnamese(att.durationSec))}</td>
+            <td><button class="btn btn-primary btn-sm" data-open-frev="${att.id}">Xem chi tiết</button></td>
+          </tr>
+        `).join("");
+
+        container.innerHTML = `
+          <div class="card">
+            <h3 style="font-size:17px; font-weight:700; margin-bottom:12px;">Lịch sử các lần làm Đề thi cuối kì (${progress.finalHistory.length} lượt)</h3>
+            <div class="theory-table-wrap">
+              <table class="theory-table">
+                <thead><tr><th>Lần</th><th>Đề thi</th><th>Thời điểm nộp</th><th>Điểm</th><th>Kết quả</th><th>Thời gian</th><th>Hành động</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        container.querySelectorAll("[data-open-frev]").forEach((btn) => btn.addEventListener("click", () => {
+          uiState.finalReviewAttemptId = btn.dataset.openFrev;
+          uiState.finalReviewFilter = "all";
+          render();
+        }));
+      }
+
       /* =========================================================
          8.3. TRANG THI THỬ (GIỮ NGUYÊN GIAI ĐOẠN 3)
          ========================================================= */
@@ -2423,7 +3391,8 @@
             <div class="card" style="max-width:760px; margin:0 auto;">
               <h3 style="font-size:20px; font-weight:800; margin-bottom:10px;">Bắt đầu đề Thi thử mới</h3>
               <p class="section-subtitle" style="margin-bottom:16px;">Đề thi rút ngẫu nhiên <strong>${Math.min(MOCK_DEFAULT_QUESTIONS, totalAvail)} câu hỏi</strong> trong thời gian <strong>${MOCK_DEFAULT_MINUTES} phút</strong>, trộn thứ tự câu và trộn phương án.</p>
-              <div class="status-row"><span>Ngân hàng câu hỏi hiện có</span><strong>${totalAvail} câu (${loadedChs.length}/9 chương đã nạp)</strong></div>
+              <div class="status-row"><span>Nguồn rút đề ngẫu nhiên</span><strong>${progress.includeFinalInRandomMock ? "Kho Chương + Kho Cuối kì (bật trong Cài đặt)" : "Chỉ Kho Chương (mặc định)"}</strong></div>
+              <div class="status-row"><span>Ngân hàng câu hỏi khả dụng</span><strong>${Object.values(getRandomMockPoolsByChapter()).reduce((s, arr) => s + arr.length, 0)} câu (${loadedChs.length}/9 chương đã nạp)</strong></div>
               <div class="status-row"><span>Phân bổ trọng số chương</span><strong>${progress.mockWeights ? "Tùy chỉnh trong Cài đặt" : "Mặc định theo số câu có sẵn"}</strong></div>
               <div class="status-row" style="border-bottom:none;"><span>Tự động khôi phục khi tắt tab/máy</span><strong>✅ Lưu kép localStorage + IndexedDB</strong></div>
               <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
@@ -2712,6 +3681,8 @@
         return getCombinedMistakeBookIds().filter((qId) => {
           const q = QUESTION_MAP[qId];
           if (!q) return false;
+          const bank = q.bank || "chapter";
+          if (uiState.mistakeSourceFilter !== "all" && bank !== uiState.mistakeSourceFilter) return false;
           if (uiState.mistakeChapterFilter !== "all" && String(q.chapter) !== uiState.mistakeChapterFilter) return false;
           const m = progress.mistakeBook[qId];
           const b = Boolean(progress.bookmarks[qId]);
@@ -2756,6 +3727,7 @@
             <article class="card mistake-card">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  ${q.bank === "final" ? `<span class="badge badge-final">Cuối kì – Đề ${q.examNumber}</span>` : `<span class="badge">Kho Chương</span>`}
                   <span class="badge">Chương ${q.chapter}</span>
                   ${m ? `<span class="badge badge-danger">Sai ${m.count} lần</span>` : ""}
                   ${m ? `<span class="badge ${readyToRemove ? "badge-success" : ""}">Đúng liên tiếp: ${streakCorrect}/2</span>` : ""}
@@ -2790,7 +3762,14 @@
               <button class="pill ${uiState.mistakeTypeFilter === "bookmarked" ? "active" : ""}" data-m-type="bookmarked">Đã đánh dấu (${bmOnlyCount})</button>
               <button class="pill ${uiState.mistakeTypeFilter === "ready" ? "active" : ""}" data-m-type="ready">Sẵn sàng gỡ (${readyCount})</button>
             </div>
-            <select id="mistakeChapterSelect" class="form-input">${chapterSelectOpts}</select>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="mistakeSourceSelect" class="form-input">
+                <option value="all" ${uiState.mistakeSourceFilter === "all" ? "selected" : ""}>Tất cả nguồn</option>
+                <option value="chapter" ${uiState.mistakeSourceFilter === "chapter" ? "selected" : ""}>Kho Chương</option>
+                <option value="final" ${uiState.mistakeSourceFilter === "final" ? "selected" : ""}>Đề Cuối kì</option>
+              </select>
+              <select id="mistakeChapterSelect" class="form-input">${chapterSelectOpts}</select>
+            </div>
           </div>
 
           ${filteredIds.length ? listHtml : `
@@ -2803,6 +3782,7 @@
         `;
 
         root.querySelectorAll("[data-m-type]").forEach((btn) => btn.addEventListener("click", () => { uiState.mistakeTypeFilter = btn.dataset.mType; render(); }));
+        document.getElementById("mistakeSourceSelect").addEventListener("change", (e) => { uiState.mistakeSourceFilter = e.target.value; render(); });
         document.getElementById("mistakeChapterSelect").addEventListener("change", (e) => { uiState.mistakeChapterFilter = e.target.value; render(); });
         document.getElementById("startMistakeDrillBtn").addEventListener("click", () => {
           uiState.mistakeDrill = { qIds: shuffleArray(filteredIds), index: 0, answered: {}, multiSel: [] };
@@ -2996,11 +3976,124 @@
           </section>
         `;
 
+        const fStats = getFinalBankStats();
+        const weakFinalExams = fStats.examSummaries
+          .filter((s) => s.exam.questions.length > 0 && (s.attemptsCount === 0 || (s.bestScore !== null && s.bestScore < 8)))
+          .slice(0, 4);
+        const weakFinalHtml = weakFinalExams.length
+          ? weakFinalExams.map((s) => `
+              <div class="weak-item">
+                <div>
+                  <strong>${escapeHtml(s.exam.title)}</strong>
+                  <span class="badge badge-final" style="margin-left:6px;">${s.attemptsCount === 0 ? "Chưa làm" : "Cao nhất: " + s.bestScore + "/10"}</span>
+                  <div style="font-size:13px; color:var(--text-secondary); margin-top:2px;">${s.attemptsCount === 0 ? "Đề sát thi thật, nên làm thử 60 phút để kiểm tra năng lực." : "Nên xem lại câu sai và làm lại để đạt trên 8.0/10."}</div>
+                </div>
+                <button class="btn btn-primary btn-sm" data-goto-final-ex="${s.exam.id}">Vào đề →</button>
+              </div>
+            `).join("")
+          : `<div style="color:var(--success-text); font-weight:600; padding:8px 0;">✅ Các đề cuối kì đã nạp đều đạt kết quả tốt!</div>`;
+
+        const finalStatsSection = document.createElement("section");
+        finalStatsSection.style.marginTop = "26px";
+        finalStatsSection.innerHTML = `
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">🎓 Thống kê riêng: Kho Đề thi cuối kì</h3>
+              <div class="section-subtitle">Số liệu tách biệt hoàn toàn với kho Ôn theo chương (${fStats.loadedExamsCount}/10 đề đã nạp · ${fStats.totalQuestions} câu)</div>
+            </div>
+          </div>
+          <section class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Số đề cuối kì đã làm</div>
+              <div class="kpi-value">${fStats.completedUniqueExams} / 10</div>
+              <div class="kpi-sub">Tổng số lượt nộp: ${fStats.totalAttempts}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Điểm TB Đề cuối kì</div>
+              <div class="kpi-value">${fStats.totalAttempts ? fStats.avgScore + "/10" : "—"}</div>
+              <div class="kpi-sub">Cao nhất: ${fStats.totalAttempts ? fStats.bestOverall + "/10" : "—"}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Luyện tự do kho cuối kì</div>
+              <div class="kpi-value">${fStats.practicedCount} / ${fStats.totalQuestions}</div>
+              <div class="kpi-sub">Độ chính xác: ${fStats.practicedAccuracyPct}%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Trạng thái nạp đề</div>
+              <div class="kpi-value">${fStats.loadedExamsCount} / 10 đề</div>
+              <div class="kpi-sub">Đề 11 – Đề 20</div>
+            </div>
+          </section>
+          <div class="charts-two-col">
+            <div class="card">
+              <h3 style="font-size:16.5px; font-weight:700; margin-bottom:8px;">Điểm các lần làm Đề cuối kì</h3>
+              ${progress.finalHistory.length ? `<div class="chart-box"><canvas id="statsFinalScoreChart"></canvas></div>` : `<div class="placeholder-box" style="padding:36px 12px;"><p style="color:var(--text-muted);">Chưa có lượt nộp Đề cuối kì nào.</p></div>`}
+            </div>
+            <div class="card">
+              <h3 style="font-size:16.5px; font-weight:700; margin-bottom:8px;">Độ chính xác theo 9 chương (Kho cuối kì)</h3>
+              <div class="chart-box"><canvas id="statsFinalChapterChart"></canvas></div>
+            </div>
+          </div>
+          <section class="card" style="margin-top:18px;">
+            <h3 style="font-size:16.5px; font-weight:700; margin-bottom:6px;">🎯 Đề cuối kì nên ưu tiên làm / cải thiện</h3>
+            <div class="weak-list">${weakFinalHtml}</div>
+          </section>
+        `;
+        root.appendChild(finalStatsSection);
+        finalStatsSection.querySelectorAll("[data-goto-final-ex]").forEach((btn) => btn.addEventListener("click", () => {
+          uiState.view = "final";
+          uiState.finalTab = "list";
+          render();
+        }));
+
         renderChapterAccuracyChart("statsChapterChart");
         if (progress.mockHistory.length) renderMockTrendChart("statsMockTrendChart");
         const goMock = document.getElementById("statsGoMockBtn");
         if (goMock) goMock.addEventListener("click", () => { uiState.view = "mock"; uiState.mockTab = "exam"; render(); });
         root.querySelectorAll("[data-goto-weak]").forEach((btn) => btn.addEventListener("click", () => openChapter(Number(btn.dataset.gotoWeak), "quiz")));
+        renderFinalStatsCharts(fStats);
+      }
+
+      function renderFinalStatsCharts(fStats) {
+        if (typeof window.Chart === "undefined") return;
+        const isDark = progress.theme === "dark";
+        const textColor = isDark ? "#cbd5e1" : "#475569";
+        const gridColor = isDark ? "rgba(148,163,184,0.15)" : "rgba(15,23,42,0.08)";
+
+        const scoreCanvas = document.getElementById("statsFinalScoreChart");
+        if (scoreCanvas && progress.finalHistory.length) {
+          const ordered = progress.finalHistory.slice().reverse();
+          const c1 = new window.Chart(scoreCanvas, {
+            type: "line",
+            data: {
+              labels: ordered.map((a, i) => "Đề " + a.examNumber + " (#" + (i + 1) + ")"),
+              datasets: [{ label: "Điểm cuối kì (/10)", data: ordered.map((a) => a.score10), borderColor: "#7c3aed", backgroundColor: "rgba(124,58,237,0.16)", fill: true, tension: 0.25, pointRadius: 5, pointBackgroundColor: "#7c3aed" }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              scales: { y: { beginAtZero: true, max: 10, ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { display: false } } },
+              plugins: { legend: { labels: { color: textColor } } }
+            }
+          });
+          uiState.charts.push(c1);
+        }
+
+        const chCanvas = document.getElementById("statsFinalChapterChart");
+        if (chCanvas) {
+          const c2 = new window.Chart(chCanvas, {
+            type: "bar",
+            data: {
+              labels: fStats.chapterAccuracy.map((c) => "Ch." + c.chapterId),
+              datasets: [{ label: "% Chính xác (Kho cuối kì)", data: fStats.chapterAccuracy.map((c) => c.accuracyPct), backgroundColor: "#8b5cf6", borderRadius: 6 }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              scales: { y: { beginAtZero: true, max: 100, ticks: { color: textColor, callback: (v) => v + "%" }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { display: false } } },
+              plugins: { legend: { labels: { color: textColor } } }
+            }
+          });
+          uiState.charts.push(c2);
+        }
       }
 
       function renderMockTrendChart(canvasId) {
@@ -3109,6 +4202,16 @@
             <h3 style="font-size:17px; font-weight:700; margin-bottom:6px;">Trọng số phân bổ câu hỏi Thi thử (9 chương)</h3>
             <p class="section-subtitle">Nhập trọng số tương đối (hoặc %) cho từng chương. Nếu chương nào không đủ câu, hệ thống sẽ tự bù từ chương khác và thông báo rõ.</p>
             <div class="weight-grid">${weightInputsHtml}</div>
+            <div style="margin:14px 0; padding:12px 14px; border-radius:10px; background:var(--bg-subtle); border:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+              <div>
+                <strong>Cho phép rút cả câu cuối kì vào Thi thử ngẫu nhiên</strong>
+                <div style="font-size:12.5px; color:var(--text-secondary);">Mặc định TẮT để giữ Thi thử ngẫu nhiên tách biệt hoàn toàn với 10 Đề thi cuối kì.</div>
+              </div>
+              <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="toggleIncludeFinalMock" ${progress.includeFinalInRandomMock ? "checked" : ""} />
+                <span>${progress.includeFinalInRandomMock ? "Đang BẬT" : "Đang TẮT"}</span>
+              </label>
+            </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <button class="btn btn-primary" id="saveWeightsBtn">💾 Lưu trọng số</button>
               <button class="btn btn-outline" id="resetWeightsBtn">↺ Mặc định theo số câu có sẵn</button>
@@ -3128,6 +4231,12 @@
           progress.mockWeights = next;
           saveProgressNow(false);
           showToast("Đã lưu trọng số phân bổ đề thi thử.");
+        });
+        document.getElementById("toggleIncludeFinalMock").addEventListener("change", (e) => {
+          progress.includeFinalInRandomMock = e.target.checked;
+          saveProgressNow(false);
+          render();
+          showToast(progress.includeFinalInRandomMock ? "Đã BẬT rút câu cuối kì vào Thi thử ngẫu nhiên." : "Đã TẮT rút câu cuối kì vào Thi thử ngẫu nhiên.");
         });
         document.getElementById("resetWeightsBtn").addEventListener("click", () => {
           progress.mockWeights = null;
@@ -3159,6 +4268,7 @@
         btn.addEventListener("click", () => {
           uiState.view = btn.dataset.view;
           uiState.reviewAttemptId = null;
+          uiState.finalReviewAttemptId = null;
           uiState.mistakeDrill = null;
           document.getElementById("mainNav").classList.remove("open");
           render();
@@ -3186,6 +4296,27 @@
         if (e.key === "/") {
           e.preventDefault();
           openQuickSearch();
+          return;
+        }
+
+        // Phím tắt Phòng thi Đề cuối kì
+        if (uiState.view === "final" && uiState.finalTab === "exam" && progress.activeFinalExam && !uiState.finalReviewAttemptId) {
+          const exam = progress.activeFinalExam;
+          const idx = exam.currentIndex || 0;
+          const item = exam.items[idx];
+          const k = e.key.toUpperCase();
+          if (["A", "B", "C", "D", "E"].includes(k) && item.options.some((o) => o.key === k)) {
+            e.preventDefault();
+            selectFinalOption(idx, k, item.type === "multi" || item.correct.length > 1);
+          } else if (e.key === "ArrowRight" && idx < exam.items.length - 1) {
+            e.preventDefault(); exam.currentIndex = idx + 1; saveProgressNow(true); render();
+          } else if (e.key === "ArrowLeft" && idx > 0) {
+            e.preventDefault(); exam.currentIndex = idx - 1; saveProgressNow(true); render();
+          } else if (k === "F") {
+            e.preventDefault();
+            if (exam.flagged[idx]) delete exam.flagged[idx]; else exam.flagged[idx] = true;
+            saveProgressNow(true); render();
+          }
           return;
         }
 

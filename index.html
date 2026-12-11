@@ -2685,11 +2685,14 @@
         const list = getFilteredQuestions(ch);
         if (uiState.quizIndex >= list.length) uiState.quizIndex = Math.max(0, list.length - 1);
 
-        const filterHtml = `<div class="filter-bar"><div class="filter-pills"><button class="pill ${uiState.quizFilter === "all" ? "active" : ""}" data-q-filter="all">Tất cả (${s.totalQ})</button><button class="pill ${uiState.quizFilter === "unanswered" ? "active" : ""}" data-q-filter="unanswered">Chưa làm (${s.totalQ - s.answeredQ})</button><button class="pill ${uiState.quizFilter === "wrong" ? "active" : ""}" data-q-filter="wrong">Làm sai (${s.wrongQ})</button><button class="pill ${uiState.quizFilter === "bookmarked" ? "active" : ""}" data-q-filter="bookmarked">Đã đánh dấu (${s.bookmarkedQ})</button></div></div>`;
+        const wrongChapterIds = ch.questions.filter((q) => progress.answers[q.id] && !progress.answers[q.id].isCorrect).map((q) => q.id);
+        const filterHtml = `<div class="filter-bar"><div class="filter-pills"><button class="pill ${uiState.quizFilter === "all" ? "active" : ""}" data-q-filter="all">Tất cả (${s.totalQ})</button><button class="pill ${uiState.quizFilter === "unanswered" ? "active" : ""}" data-q-filter="unanswered">Chưa làm (${s.totalQ - s.answeredQ})</button><button class="pill ${uiState.quizFilter === "wrong" ? "active" : ""}" data-q-filter="wrong">Làm sai (${s.wrongQ})</button><button class="pill ${uiState.quizFilter === "bookmarked" ? "active" : ""}" data-q-filter="bookmarked">Đã đánh dấu (${s.bookmarkedQ})</button></div>${wrongChapterIds.length > 0 ? `<button class="btn btn-gold btn-sm" id="quizRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrongChapterIds.length})</button>` : ""}</div>`;
 
         if (!list.length) {
           container.innerHTML = `<div class="quiz-card">${filterHtml}<div class="card placeholder-box"><div class="placeholder-icon">✅</div><h3>Không có câu hỏi nào trong bộ lọc này</h3><button class="btn btn-primary" id="quizResetFilterBtn" style="margin-top:12px;">Xem tất cả câu hỏi</button></div></div>`;
           bindQuizFilterEvents(container);
+          const retryAllChEmptyBtn = document.getElementById("quizRetryAllWrongBtn");
+          if (retryAllChEmptyBtn) retryAllChEmptyBtn.addEventListener("click", () => startWrongQuestionsDrill(wrongChapterIds, { title: "Làm lại câu sai · Chương " + ch.id, returnView: "chapter-detail", returnLabel: "← Quay lại Chương " + ch.id, syncBankAnswer: true }));
           document.getElementById("quizResetFilterBtn").addEventListener("click", () => { uiState.quizFilter = "all"; uiState.quizIndex = 0; render(); });
           return;
         }
@@ -2749,6 +2752,8 @@
         `;
 
         bindQuizFilterEvents(container);
+        const retryAllChBtn = document.getElementById("quizRetryAllWrongBtn");
+        if (retryAllChBtn) retryAllChBtn.addEventListener("click", () => startWrongQuestionsDrill(wrongChapterIds, { title: "Làm lại câu sai · Chương " + ch.id, returnView: "chapter-detail", returnLabel: "← Quay lại Chương " + ch.id, syncBankAnswer: true }));
         container.querySelectorAll("[data-opt-key]").forEach((btn) => btn.addEventListener("click", () => handleAnswerSelect(q, btn.dataset.optKey)));
         const submitMultiBtn = document.getElementById("submitMultiBtn");
         if (submitMultiBtn) submitMultiBtn.addEventListener("click", () => { if (uiState.multiSelection.length > 0) finalizeAnswer(q, uiState.multiSelection.slice().sort()); });
@@ -3097,7 +3102,7 @@
         }).join("");
 
         root.innerHTML = `
-          <div style="margin-bottom:14px;"><button class="btn btn-outline btn-sm" id="backFromFinalReviewBtn">← Quay lại Đề thi cuối kì</button></div>
+          <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><button class="btn btn-outline btn-sm" id="backFromFinalReviewBtn">← Quay lại Đề thi cuối kì</button>${attempt.wrongCount > 0 ? `<button class="btn btn-gold btn-sm" id="finalReviewRetryWrongBtn">🎯 Làm lại tất cả câu sai (${attempt.wrongCount} câu)</button>` : ""}</div>
           <section class="score-hero">
             <div>
               <div style="font-size:13px; color:#b7ccf0; margin-bottom:4px;">${escapeHtml(attempt.examTitle)} ${attempt.shuffled ? "· (Đã trộn)" : "· (Đề gốc)"} · Nộp lúc ${escapeHtml(new Date(attempt.submittedAt).toLocaleString("vi-VN"))} ${attempt.autoSubmitted ? "· (Tự nộp khi hết giờ)" : ""}</div>
@@ -3115,6 +3120,16 @@
         `;
 
         document.getElementById("backFromFinalReviewBtn").addEventListener("click", () => { uiState.finalReviewAttemptId = null; render(); });
+        const frRetryWrong = document.getElementById("finalReviewRetryWrongBtn");
+        if (frRetryWrong) frRetryWrong.addEventListener("click", () => {
+          const wrongIds = attempt.items.map((item, idx) => {
+            const sel = attempt.userAnswers[idx] || [];
+            const isBlank = sel.length === 0;
+            const isCorrect = !isBlank && sel.slice().sort().join(",") === item.correct.slice().sort().join(",");
+            return (!isBlank && !isCorrect) ? item.qId : null;
+          }).filter(Boolean);
+          startWrongQuestionsDrill(wrongIds, { title: "Làm lại câu sai · " + attempt.examTitle, returnView: "final", returnLabel: "← Quay lại kết quả " + attempt.examTitle, syncBankAnswer: true });
+        });
         root.querySelectorAll("[data-frev-filter]").forEach((btn) => btn.addEventListener("click", () => { uiState.finalReviewFilter = btn.dataset.frevFilter; render(); }));
         root.querySelectorAll("[data-final-rev-bm]").forEach((btn) => btn.addEventListener("click", () => toggleBookmark(btn.dataset.finalRevBm)));
       }
@@ -3163,6 +3178,7 @@
               <button class="pill ${uiState.finalPracticeFilter === "wrong" ? "active" : ""}" data-fp-filter="wrong">Làm sai (${wrong})</button>
               <button class="pill ${uiState.finalPracticeFilter === "bookmarked" ? "active" : ""}" data-fp-filter="bookmarked">Đánh dấu (${bm})</button>
             </div>
+            ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fpRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrong})</button>` : ""}
           </div>
         `;
 
@@ -3170,6 +3186,8 @@
           container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">✅</div><h3>Không có câu hỏi nào trong bộ lọc này</h3><button class="btn btn-primary" id="fpResetFilterBtn" style="margin-top:12px;">Xem tất cả câu</button></div></div>`;
           document.getElementById("finalPracticeSelect").addEventListener("change", (e) => { uiState.finalPracticeExamId = e.target.value; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); });
           container.querySelectorAll("[data-fp-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalPracticeFilter = b.dataset.fpFilter; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); }));
+          const fpRetryEmpty = document.getElementById("fpRetryAllWrongBtn");
+          if (fpRetryEmpty) fpRetryEmpty.addEventListener("click", () => startWrongQuestionsDrill(exam.questions.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai · " + exam.title, returnView: "final", returnLabel: "← Quay lại " + exam.title, syncBankAnswer: true }));
           document.getElementById("fpResetFilterBtn").addEventListener("click", () => { uiState.finalPracticeFilter = "all"; uiState.finalPracticeIndex = 0; render(); });
           return;
         }
@@ -3179,6 +3197,8 @@
 
         document.getElementById("finalPracticeSelect").addEventListener("change", (e) => { uiState.finalPracticeExamId = e.target.value; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); });
         container.querySelectorAll("[data-fp-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalPracticeFilter = b.dataset.fpFilter; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); }));
+        const fpRetryAll = document.getElementById("fpRetryAllWrongBtn");
+        if (fpRetryAll) fpRetryAll.addEventListener("click", () => startWrongQuestionsDrill(exam.questions.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai · " + exam.title, returnView: "final", returnLabel: "← Quay lại " + exam.title, syncBankAnswer: true }));
       }
 
       // Chế độ "Luyện câu cuối kì theo chương" (CHỈ trong kho final)
@@ -3203,6 +3223,7 @@
               <button class="pill ${uiState.finalByChapterFilter === "wrong" ? "active" : ""}" data-fbc-filter="wrong">Làm sai (${wrong})</button>
               <button class="pill ${uiState.finalByChapterFilter === "bookmarked" ? "active" : ""}" data-fbc-filter="bookmarked">Đánh dấu (${bm})</button>
             </div>
+            ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fbcRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrong})</button>` : ""}
           </div>
         `;
 
@@ -3218,6 +3239,8 @@
           container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">🗂</div><h3>Chưa có câu hỏi cuối kì nào trong chương/bộ lọc này</h3></div></div>`;
           document.getElementById("finalByChSelect").addEventListener("change", (e) => { uiState.finalByChapterId = Number(e.target.value); uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); });
           container.querySelectorAll("[data-fbc-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalByChapterFilter = b.dataset.fbcFilter; uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); }));
+          const fbcRetryEmpty = document.getElementById("fbcRetryAllWrongBtn");
+          if (fbcRetryEmpty) fbcRetryEmpty.addEventListener("click", () => startWrongQuestionsDrill(chPool.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai cuối kì · Chương " + uiState.finalByChapterId, returnView: "final", returnLabel: "← Quay lại Luyện cuối kì theo chương", syncBankAnswer: true }));
           return;
         }
 
@@ -3226,6 +3249,8 @@
 
         document.getElementById("finalByChSelect").addEventListener("change", (e) => { uiState.finalByChapterId = Number(e.target.value); uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); });
         container.querySelectorAll("[data-fbc-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalByChapterFilter = b.dataset.fbcFilter; uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); }));
+        const fbcRetryAll = document.getElementById("fbcRetryAllWrongBtn");
+        if (fbcRetryAll) fbcRetryAll.addEventListener("click", () => startWrongQuestionsDrill(chPool.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai cuối kì · Chương " + uiState.finalByChapterId, returnView: "final", returnLabel: "← Quay lại Luyện cuối kì theo chương", syncBankAnswer: true }));
       }
 
       function renderSingleFinalPracticeCard(container, headerHtml, list, curIdx, modeKey) {
@@ -3536,7 +3561,7 @@
         }).join("");
 
         root.innerHTML = `
-          <div style="margin-bottom:14px;"><button class="btn btn-outline btn-sm" id="backFromReviewBtn">← Quay lại Thi thử / Lịch sử</button></div>
+          <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><button class="btn btn-outline btn-sm" id="backFromReviewBtn">← Quay lại Thi thử / Lịch sử</button>${attempt.wrongCount > 0 ? `<button class="btn btn-gold btn-sm" id="mockReviewRetryWrongBtn">🎯 Làm lại tất cả câu sai (${attempt.wrongCount} câu)</button>` : ""}</div>
           <section class="score-hero">
             <div><div style="font-size:13px; color:#b7ccf0; margin-bottom:4px;">Nộp lúc ${escapeHtml(new Date(attempt.submittedAt).toLocaleString("vi-VN"))} ${attempt.autoSubmitted ? "· (Tự động nộp khi hết giờ)" : ""}</div><h2 style="font-size:24px; font-weight:800;">Kết quả bài Thi thử</h2><div style="color:#d6e4fb; margin-top:6px;">Thời gian: <strong>${escapeHtml(formatDurationVietnamese(attempt.durationSec))}</strong> · Đúng: <strong>${attempt.correctCount}</strong> · Sai: <strong>${attempt.wrongCount}</strong> · Bỏ trống: <strong>${attempt.blankCount}</strong></div></div>
             <div style="text-align:right;"><div class="score-big">${attempt.score10} <span style="font-size:20px; color:#fff;">/ 10</span></div><div style="font-size:13px; color:#b7ccf0;">${attempt.wrongCount > 0 ? attempt.wrongCount + " câu sai đã lưu vào Sổ lỗi sai" : "Xuất sắc, không sai câu nào!"}</div></div>
@@ -3547,6 +3572,16 @@
           ${filtered.length ? reviewItemsHtml : `<div class="card placeholder-box"><p>Không có câu nào trong bộ lọc này.</p></div>`}
         `;
         document.getElementById("backFromReviewBtn").addEventListener("click", () => { uiState.reviewAttemptId = null; render(); });
+        const mrRetryWrong = document.getElementById("mockReviewRetryWrongBtn");
+        if (mrRetryWrong) mrRetryWrong.addEventListener("click", () => {
+          const wrongIds = attempt.items.map((item, idx) => {
+            const sel = attempt.userAnswers[idx] || [];
+            const isBlank = sel.length === 0;
+            const isCorrect = !isBlank && sel.slice().sort().join(",") === item.correct.slice().sort().join(",");
+            return (!isBlank && !isCorrect) ? item.qId : null;
+          }).filter(Boolean);
+          startWrongQuestionsDrill(wrongIds, { title: "Làm lại câu sai · Bài Thi thử", returnView: "mock", returnLabel: "← Quay lại kết quả Thi thử", syncBankAnswer: true });
+        });
         root.querySelectorAll("[data-rev-filter]").forEach((btn) => btn.addEventListener("click", () => { uiState.reviewFilter = btn.dataset.revFilter; render(); }));
       }
 
@@ -3704,6 +3739,27 @@
         render();
       }
 
+      function startWrongQuestionsDrill(qIds, opts) {
+        const uniqueIds = Array.from(new Set((qIds || []).filter((id) => Boolean(QUESTION_MAP[id]))));
+        if (!uniqueIds.length) {
+          showToast("Không có câu sai nào để làm lại.", true);
+          return;
+        }
+        const cfg = opts || {};
+        uiState.mistakeDrill = {
+          qIds: cfg.shuffle ? shuffleArray(uniqueIds) : uniqueIds,
+          index: 0,
+          answered: {},
+          multiSel: [],
+          title: cfg.title || "Làm lại tất cả câu sai",
+          returnView: cfg.returnView || uiState.view,
+          returnLabel: cfg.returnLabel || "← Quay lại",
+          syncBankAnswer: Boolean(cfg.syncBankAnswer)
+        };
+        uiState.view = "mistakes";
+        render();
+      }
+
       function renderMistakeBookPage(root) {
         // Nếu đang ở chế độ Làm lại tập trung
         if (uiState.mistakeDrill) {
@@ -3755,7 +3811,7 @@
               <h2 class="section-title">Sổ lỗi sai &amp; Câu đánh dấu</h2>
               <div class="section-subtitle">Tự động gom câu làm sai từ luyện chương và thi thử. Làm đúng liên tiếp 2 lần để gỡ khỏi sổ!</div>
             </div>
-            <button class="btn btn-gold" id="startMistakeDrillBtn" ${filteredIds.length === 0 ? "disabled" : ""}>🎯 Làm lại tập trung (${filteredIds.length} câu)</button>
+            <button class="btn btn-gold" id="startMistakeDrillBtn" ${filteredIds.length === 0 ? "disabled" : ""}>🎯 Làm lại tất cả (${filteredIds.length} câu)</button>
           </div>
 
           <div class="filter-bar">
@@ -3788,12 +3844,10 @@
         document.getElementById("mistakeSourceSelect").addEventListener("change", (e) => { uiState.mistakeSourceFilter = e.target.value; render(); });
         document.getElementById("mistakeChapterSelect").addEventListener("change", (e) => { uiState.mistakeChapterFilter = e.target.value; render(); });
         document.getElementById("startMistakeDrillBtn").addEventListener("click", () => {
-          uiState.mistakeDrill = { qIds: shuffleArray(filteredIds), index: 0, answered: {}, multiSel: [] };
-          render();
+          startWrongQuestionsDrill(filteredIds, { title: "Làm lại tất cả câu trong Sổ lỗi sai", returnView: "mistakes", returnLabel: "← Quay lại danh sách Sổ lỗi sai", shuffle: true, syncBankAnswer: true });
         });
         root.querySelectorAll("[data-drill-single]").forEach((btn) => btn.addEventListener("click", () => {
-          uiState.mistakeDrill = { qIds: [btn.dataset.drillSingle], index: 0, answered: {}, multiSel: [] };
-          render();
+          startWrongQuestionsDrill([btn.dataset.drillSingle], { title: "Làm lại câu sai", returnView: "mistakes", returnLabel: "← Quay lại danh sách Sổ lỗi sai", shuffle: false, syncBankAnswer: true });
         }));
         root.querySelectorAll("[data-remove-mistake]").forEach((btn) => btn.addEventListener("click", () => removeFromMistakeBook(btn.dataset.removeMistake)));
       }
@@ -3807,10 +3861,13 @@
         const q = QUESTION_MAP[qId];
         if (!q) { uiState.mistakeDrill = null; render(); return; }
 
-        const rec = drill.answered[idx] || null;
+        const rec = drill.answered[qId] || null;
         const m = progress.mistakeBook[qId];
         const streakCorrect = m ? (m.consecutiveCorrect || 0) : 0;
         const isMulti = q.type === "multi" || q.correct.length > 1;
+        const doneCount = drill.qIds.filter((id) => Boolean(drill.answered[id])).length;
+        const stillWrongIds = drill.qIds.filter((id) => drill.answered[id] && !drill.answered[id].isCorrect);
+        const allDone = doneCount === drill.qIds.length;
 
         const optionsHtml = q.options.map((opt) => {
           let cls = "option-btn";
@@ -3828,22 +3885,35 @@
         }
 
         const canRemoveNow = m && streakCorrect >= 2;
+        const returnLabel = drill.returnLabel || "← Quay lại danh sách Sổ lỗi sai";
 
         root.innerHTML = `
           <div class="quiz-card">
             <div class="filter-bar">
-              <button class="btn btn-outline btn-sm" id="exitDrillBtn">← Quay lại danh sách Sổ lỗi sai</button>
+              <button class="btn btn-outline btn-sm" id="exitDrillBtn">${escapeHtml(returnLabel)}</button>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <span class="badge">Làm lại tập trung: ${idx + 1} / ${drill.qIds.length}</span>
+                <span class="badge">${escapeHtml(drill.title || "Làm lại câu sai")}: ${idx + 1} / ${drill.qIds.length} (Đã làm ${doneCount}/${drill.qIds.length})</span>
+                ${q.bank === "final" ? `<span class="badge badge-final">Cuối kì – Đề ${q.examNumber}</span>` : `<span class="badge">Kho Chương</span>`}
                 <span class="badge">Chương ${q.chapter}</span>
                 ${m ? `<span class="badge ${canRemoveNow ? "badge-success" : "badge-gold"}">Đúng liên tiếp: ${streakCorrect}/2</span>` : ""}
               </div>
             </div>
 
+            ${allDone ? `
+              <div class="exp-tip" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--success-bg); border-color:var(--success-border); color:var(--success-text);">
+                <span>✅ Đã hoàn thành lượt làm lại (${doneCount - stillWrongIds.length}/${drill.qIds.length} câu đúng${stillWrongIds.length > 0 ? ", còn " + stillWrongIds.length + " câu sai" : " — Xuất sắc!"}).</span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  ${stillWrongIds.length > 0 ? `<button class="btn btn-gold btn-sm" id="drillRetryStillWrongBtn">🔁 Làm lại ${stillWrongIds.length} câu vẫn sai</button>` : ""}
+                  <button class="btn btn-outline btn-sm" id="drillFinishBtn">Hoàn tất</button>
+                </div>
+              </div>
+            ` : ""}
+
             <div class="card">
               <div class="question-text">${escapeHtml(q.question)}</div>
+              ${q.svg ? `<div class="question-svg-wrap">${q.svg}</div>` : ""}
               <div class="options-list">${optionsHtml}</div>
-              ${isMulti && !rec ? `<div style="margin-top:14px;"><button class="btn btn-primary" id="drillSubmitMultiBtn" ${drill.multiSel.length === 0 ? "disabled" : ""}>Kiểm tra đáp án</button></div>` : ""}
+              ${isMulti && !rec ? `<div style="margin-top:14px;"><button class="btn btn-primary" id="drillSubmitMultiBtn" ${drill.multiSel.length === 0 ? "disabled" : ""}>Kiểm tra đáp án (${drill.multiSel.length} đã chọn)</button></div>` : ""}
               ${expHtml}
 
               ${rec && canRemoveNow ? `
@@ -3855,8 +3925,8 @@
 
               <div class="quiz-nav">
                 <button class="btn btn-outline" id="drillPrevBtn" ${idx === 0 ? "disabled" : ""}>← Câu trước</button>
-                <div style="display:flex; gap:8px;">
-                  <button class="btn btn-outline btn-sm" id="drillManualRemoveBtn">Gỡ thủ công</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  ${m ? `<button class="btn btn-outline btn-sm" id="drillManualRemoveBtn">Gỡ khỏi sổ</button>` : ""}
                   <button class="btn btn-primary" id="drillNextBtn" ${idx >= drill.qIds.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
                 </div>
               </div>
@@ -3864,8 +3934,29 @@
           </div>
         `;
 
-        document.getElementById("exitDrillBtn").addEventListener("click", () => { uiState.mistakeDrill = null; render(); });
+        const exitDrill = () => {
+          const backView = drill.returnView || "mistakes";
+          uiState.mistakeDrill = null;
+          uiState.view = backView;
+          render();
+        };
+
+        document.getElementById("exitDrillBtn").addEventListener("click", exitDrill);
+        const finishBtn = document.getElementById("drillFinishBtn");
+        if (finishBtn) finishBtn.addEventListener("click", exitDrill);
+        const retryStillWrongBtn = document.getElementById("drillRetryStillWrongBtn");
+        if (retryStillWrongBtn) retryStillWrongBtn.addEventListener("click", () => {
+          startWrongQuestionsDrill(stillWrongIds, {
+            title: drill.title,
+            returnView: drill.returnView,
+            returnLabel: drill.returnLabel,
+            shuffle: true,
+            syncBankAnswer: drill.syncBankAnswer
+          });
+        });
+
         root.querySelectorAll("[data-drill-opt]").forEach((btn) => btn.addEventListener("click", () => {
+          if (rec) return;
           const k = btn.dataset.drillOpt;
           if (isMulti) {
             const p = drill.multiSel.indexOf(k);
@@ -3881,14 +3972,15 @@
         if (rmNow) rmNow.addEventListener("click", () => {
           removeFromMistakeBook(qId);
           drill.qIds.splice(idx, 1);
-          if (!drill.qIds.length) uiState.mistakeDrill = null;
-          render();
+          if (!drill.qIds.length) exitDrill();
+          else render();
         });
-        document.getElementById("drillManualRemoveBtn").addEventListener("click", () => {
+        const manualRm = document.getElementById("drillManualRemoveBtn");
+        if (manualRm) manualRm.addEventListener("click", () => {
           removeFromMistakeBook(qId);
           drill.qIds.splice(idx, 1);
-          if (!drill.qIds.length) uiState.mistakeDrill = null;
-          render();
+          if (!drill.qIds.length) exitDrill();
+          else render();
         });
         document.getElementById("drillPrevBtn").addEventListener("click", () => { if (idx > 0) { drill.index = idx - 1; drill.multiSel = []; render(); } });
         document.getElementById("drillNextBtn").addEventListener("click", () => { if (idx < drill.qIds.length - 1) { drill.index = idx + 1; drill.multiSel = []; render(); } });
@@ -3898,9 +3990,18 @@
         const drill = uiState.mistakeDrill;
         if (!drill) return;
         const isCorrect = q.correct.slice().sort().join(",") === selectedKeys.slice().sort().join(",");
-        drill.answered[idx] = { selected: selectedKeys, isCorrect };
+        drill.answered[q.id] = { selected: selectedKeys, isCorrect };
         drill.multiSel = [];
         logDailyActivity("questions", 1);
+        if (drill.syncBankAnswer) {
+          if (q.bank === "final") {
+            const prev = progress.finalAnswers[q.id];
+            progress.finalAnswers[q.id] = { selected: selectedKeys, isCorrect, attempts: (prev ? prev.attempts : 0) + 1, updatedAt: Date.now() };
+          } else {
+            const prev = progress.answers[q.id];
+            progress.answers[q.id] = { selected: selectedKeys, isCorrect, attempts: (prev ? prev.attempts : 0) + 1, updatedAt: Date.now() };
+          }
+        }
         if (isCorrect) recordCorrectOnMistake(q.id);
         else recordMistake(q.id, q.chapter);
         saveProgressNow(true);

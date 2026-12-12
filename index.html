@@ -2686,13 +2686,35 @@
         if (uiState.quizIndex >= list.length) uiState.quizIndex = Math.max(0, list.length - 1);
 
         const wrongChapterIds = ch.questions.filter((q) => progress.answers[q.id] && !progress.answers[q.id].isCorrect).map((q) => q.id);
-        const filterHtml = `<div class="filter-bar"><div class="filter-pills"><button class="pill ${uiState.quizFilter === "all" ? "active" : ""}" data-q-filter="all">Tất cả (${s.totalQ})</button><button class="pill ${uiState.quizFilter === "unanswered" ? "active" : ""}" data-q-filter="unanswered">Chưa làm (${s.totalQ - s.answeredQ})</button><button class="pill ${uiState.quizFilter === "wrong" ? "active" : ""}" data-q-filter="wrong">Làm sai (${s.wrongQ})</button><button class="pill ${uiState.quizFilter === "bookmarked" ? "active" : ""}" data-q-filter="bookmarked">Đã đánh dấu (${s.bookmarkedQ})</button></div>${wrongChapterIds.length > 0 ? `<button class="btn btn-gold btn-sm" id="quizRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrongChapterIds.length})</button>` : ""}</div>`;
+        const filterHtml = `<div class="filter-bar"><div class="filter-pills"><button class="pill ${uiState.quizFilter === "all" ? "active" : ""}" data-q-filter="all">Tất cả (${s.totalQ})</button><button class="pill ${uiState.quizFilter === "unanswered" ? "active" : ""}" data-q-filter="unanswered">Chưa làm (${s.totalQ - s.answeredQ})</button><button class="pill ${uiState.quizFilter === "wrong" ? "active" : ""}" data-q-filter="wrong">Làm sai (${s.wrongQ})</button><button class="pill ${uiState.quizFilter === "bookmarked" ? "active" : ""}" data-q-filter="bookmarked">Đã đánh dấu (${s.bookmarkedQ})</button></div><div style="display:flex; gap:8px; flex-wrap:wrap;">${wrongChapterIds.length > 0 ? `<button class="btn btn-gold btn-sm" id="quizRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrongChapterIds.length})</button>` : ""}${s.answeredQ > 0 ? `<button class="btn btn-outline btn-sm" id="quizResetAllChapterBtn">🔄 Làm lại cả chương</button>` : ""}</div></div>${s.totalQ > 0 && s.answeredQ === s.totalQ ? `<div class="exp-tip" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--success-bg); border-color:var(--success-border); color:var(--success-text);"><span>🎉 Bạn đã hoàn thành toàn bộ <strong>${s.totalQ}/${s.totalQ} câu</strong> của Chương ${ch.id} (Đúng ${s.correctQ}/${s.totalQ}).</span><button class="btn btn-primary btn-sm" id="quizBannerResetAllBtn">🔄 Làm lại cả chương từ đầu</button></div>` : ""}`;
 
         if (!list.length) {
           container.innerHTML = `<div class="quiz-card">${filterHtml}<div class="card placeholder-box"><div class="placeholder-icon">✅</div><h3>Không có câu hỏi nào trong bộ lọc này</h3><button class="btn btn-primary" id="quizResetFilterBtn" style="margin-top:12px;">Xem tất cả câu hỏi</button></div></div>`;
           bindQuizFilterEvents(container);
+          const triggerResetChQuiz = () => {
+            openModal({
+              title: "Làm lại cả Chương " + ch.id + "?",
+              body: "Hệ thống sẽ xóa trạng thái đã làm của " + s.answeredQ + " câu hỏi trong Chương " + ch.id + " để bạn làm lại từ đầu.\nCác chương khác, flashcard, lý thuyết đã đọc và kho Đề cuối kì vẫn được giữ nguyên.",
+              actions: [
+                { label: "Hủy", className: "btn-outline" },
+                { label: "🔄 Làm lại từ đầu", className: "btn-primary", onClick: () => {
+                  ch.questions.forEach((q) => { delete progress.answers[q.id]; });
+                  uiState.quizFilter = "all";
+                  uiState.quizIndex = 0;
+                  uiState.multiSelection = [];
+                  saveProgressNow(false);
+                  render();
+                  showToast("Đã đặt lại toàn bộ câu hỏi Chương " + ch.id + " để làm lại từ đầu.");
+                } }
+              ]
+            });
+          };
           const retryAllChEmptyBtn = document.getElementById("quizRetryAllWrongBtn");
           if (retryAllChEmptyBtn) retryAllChEmptyBtn.addEventListener("click", () => startWrongQuestionsDrill(wrongChapterIds, { title: "Làm lại câu sai · Chương " + ch.id, returnView: "chapter-detail", returnLabel: "← Quay lại Chương " + ch.id, syncBankAnswer: true }));
+          const resetChEmpty = document.getElementById("quizResetAllChapterBtn");
+          if (resetChEmpty) resetChEmpty.addEventListener("click", triggerResetChQuiz);
+          const resetChBannerEmpty = document.getElementById("quizBannerResetAllBtn");
+          if (resetChBannerEmpty) resetChBannerEmpty.addEventListener("click", triggerResetChQuiz);
           document.getElementById("quizResetFilterBtn").addEventListener("click", () => { uiState.quizFilter = "all"; uiState.quizIndex = 0; render(); });
           return;
         }
@@ -2752,8 +2774,30 @@
         `;
 
         bindQuizFilterEvents(container);
+        const triggerResetChQuiz2 = () => {
+          openModal({
+            title: "Làm lại cả Chương " + ch.id + "?",
+            body: "Hệ thống sẽ xóa trạng thái đã làm của " + s.answeredQ + " câu hỏi trong Chương " + ch.id + " để bạn làm lại từ đầu.\nCác chương khác, flashcard, lý thuyết đã đọc và kho Đề cuối kì vẫn được giữ nguyên.",
+            actions: [
+              { label: "Hủy", className: "btn-outline" },
+              { label: "🔄 Làm lại từ đầu", className: "btn-primary", onClick: () => {
+                ch.questions.forEach((q) => { delete progress.answers[q.id]; });
+                uiState.quizFilter = "all";
+                uiState.quizIndex = 0;
+                uiState.multiSelection = [];
+                saveProgressNow(false);
+                render();
+                showToast("Đã đặt lại toàn bộ câu hỏi Chương " + ch.id + " để làm lại từ đầu.");
+              } }
+            ]
+          });
+        };
         const retryAllChBtn = document.getElementById("quizRetryAllWrongBtn");
         if (retryAllChBtn) retryAllChBtn.addEventListener("click", () => startWrongQuestionsDrill(wrongChapterIds, { title: "Làm lại câu sai · Chương " + ch.id, returnView: "chapter-detail", returnLabel: "← Quay lại Chương " + ch.id, syncBankAnswer: true }));
+        const resetChBtn = document.getElementById("quizResetAllChapterBtn");
+        if (resetChBtn) resetChBtn.addEventListener("click", triggerResetChQuiz2);
+        const resetChBanner = document.getElementById("quizBannerResetAllBtn");
+        if (resetChBanner) resetChBanner.addEventListener("click", triggerResetChQuiz2);
         container.querySelectorAll("[data-opt-key]").forEach((btn) => btn.addEventListener("click", () => handleAnswerSelect(q, btn.dataset.optKey)));
         const submitMultiBtn = document.getElementById("submitMultiBtn");
         if (submitMultiBtn) submitMultiBtn.addEventListener("click", () => { if (uiState.multiSelection.length > 0) finalizeAnswer(q, uiState.multiSelection.slice().sort()); });
@@ -3178,27 +3222,66 @@
               <button class="pill ${uiState.finalPracticeFilter === "wrong" ? "active" : ""}" data-fp-filter="wrong">Làm sai (${wrong})</button>
               <button class="pill ${uiState.finalPracticeFilter === "bookmarked" ? "active" : ""}" data-fp-filter="bookmarked">Đánh dấu (${bm})</button>
             </div>
-            ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fpRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrong})</button>` : ""}
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fpRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrong})</button>` : ""}
+              ${answered > 0 ? `<button class="btn btn-outline btn-sm" id="fpResetAllBtn">🔄 Làm lại cả đề</button>` : ""}
+            </div>
           </div>
+          ${total > 0 && answered === total ? `
+            <div class="exp-tip" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--success-bg); border-color:var(--success-border); color:var(--success-text);">
+              <span>🎉 Bạn đã luyện xong toàn bộ <strong>${total}/${total} câu</strong> của ${escapeHtml(exam.title)} (Đúng ${total - wrong}/${total}).</span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fpBannerRetryWrongBtn">🎯 Làm lại ${wrong} câu sai</button>` : ""}
+                <button class="btn btn-primary btn-sm" id="fpBannerResetAllBtn">🔄 Làm lại cả đề từ đầu</button>
+              </div>
+            </div>
+          ` : ""}
         `;
 
-        if (!list.length) {
-          container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">✅</div><h3>Không có câu hỏi nào trong bộ lọc này</h3><button class="btn btn-primary" id="fpResetFilterBtn" style="margin-top:12px;">Xem tất cả câu</button></div></div>`;
+        const bindFpActions = () => {
           document.getElementById("finalPracticeSelect").addEventListener("change", (e) => { uiState.finalPracticeExamId = e.target.value; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); });
           container.querySelectorAll("[data-fp-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalPracticeFilter = b.dataset.fpFilter; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); }));
-          const fpRetryEmpty = document.getElementById("fpRetryAllWrongBtn");
-          if (fpRetryEmpty) fpRetryEmpty.addEventListener("click", () => startWrongQuestionsDrill(exam.questions.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai · " + exam.title, returnView: "final", returnLabel: "← Quay lại " + exam.title, syncBankAnswer: true }));
+          const triggerRetryWrong = () => startWrongQuestionsDrill(exam.questions.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai · " + exam.title, returnView: "final", returnLabel: "← Quay lại " + exam.title, syncBankAnswer: true });
+          const triggerResetExam = () => {
+            openModal({
+              title: "Làm lại cả " + exam.title + "?",
+              body: "Hệ thống sẽ xóa trạng thái luyện tự do của " + answered + " câu trong " + exam.title + " để bạn làm lại từ đầu.\nLịch sử nộp bài thi 60 phút, câu đánh dấu và các đề khác vẫn được giữ nguyên.",
+              actions: [
+                { label: "Hủy", className: "btn-outline" },
+                { label: "🔄 Làm lại từ đầu", className: "btn-primary", onClick: () => {
+                  exam.questions.forEach((q) => { delete progress.finalAnswers[q.id]; });
+                  uiState.finalPracticeFilter = "all";
+                  uiState.finalPracticeIndex = 0;
+                  uiState.finalPracticeMultiSel = [];
+                  saveProgressNow(false);
+                  render();
+                  showToast("Đã đặt lại toàn bộ " + exam.title + " để làm lại từ đầu.");
+                } }
+              ]
+            });
+          };
+          const fpRetryAll = document.getElementById("fpRetryAllWrongBtn");
+          if (fpRetryAll) fpRetryAll.addEventListener("click", triggerRetryWrong);
+          const fpBannerWrong = document.getElementById("fpBannerRetryWrongBtn");
+          if (fpBannerWrong) fpBannerWrong.addEventListener("click", triggerRetryWrong);
+          const fpResetAll = document.getElementById("fpResetAllBtn");
+          if (fpResetAll) fpResetAll.addEventListener("click", triggerResetExam);
+          const fpBannerReset = document.getElementById("fpBannerResetAllBtn");
+          if (fpBannerReset) fpBannerReset.addEventListener("click", triggerResetExam);
+        };
+
+        if (!list.length) {
+          container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">${answered === total && total > 0 ? "🎉" : "✅"}</div><h3>${uiState.finalPracticeFilter === "unanswered" && answered === total && total > 0 ? "Bạn đã hoàn thành toàn bộ " + total + " câu của " + escapeHtml(exam.title) + "!" : "Không có câu hỏi nào trong bộ lọc này"}</h3><div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;"><button class="btn btn-outline" id="fpResetFilterBtn">Xem tất cả câu</button>${answered > 0 ? `<button class="btn btn-primary" id="fpEmptyResetAllBtn">🔄 Làm lại cả đề từ đầu</button>` : ""}</div></div></div>`;
+          bindFpActions();
           document.getElementById("fpResetFilterBtn").addEventListener("click", () => { uiState.finalPracticeFilter = "all"; uiState.finalPracticeIndex = 0; render(); });
+          const emptyResetBtn = document.getElementById("fpEmptyResetAllBtn");
+          if (emptyResetBtn) emptyResetBtn.addEventListener("click", () => document.getElementById("fpResetAllBtn")?.click());
           return;
         }
 
         if (uiState.finalPracticeIndex >= list.length) uiState.finalPracticeIndex = Math.max(0, list.length - 1);
         renderSingleFinalPracticeCard(container, filterPills, list, uiState.finalPracticeIndex, "practice");
-
-        document.getElementById("finalPracticeSelect").addEventListener("change", (e) => { uiState.finalPracticeExamId = e.target.value; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); });
-        container.querySelectorAll("[data-fp-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalPracticeFilter = b.dataset.fpFilter; uiState.finalPracticeIndex = 0; uiState.finalPracticeMultiSel = []; render(); }));
-        const fpRetryAll = document.getElementById("fpRetryAllWrongBtn");
-        if (fpRetryAll) fpRetryAll.addEventListener("click", () => startWrongQuestionsDrill(exam.questions.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai · " + exam.title, returnView: "final", returnLabel: "← Quay lại " + exam.title, syncBankAnswer: true }));
+        bindFpActions();
       }
 
       // Chế độ "Luyện câu cuối kì theo chương" (CHỈ trong kho final)
@@ -3223,8 +3306,20 @@
               <button class="pill ${uiState.finalByChapterFilter === "wrong" ? "active" : ""}" data-fbc-filter="wrong">Làm sai (${wrong})</button>
               <button class="pill ${uiState.finalByChapterFilter === "bookmarked" ? "active" : ""}" data-fbc-filter="bookmarked">Đánh dấu (${bm})</button>
             </div>
-            ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fbcRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrong})</button>` : ""}
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fbcRetryAllWrongBtn">🎯 Làm lại tất cả câu sai (${wrong})</button>` : ""}
+              ${answered > 0 ? `<button class="btn btn-outline btn-sm" id="fbcResetAllBtn">🔄 Làm lại cả chương</button>` : ""}
+            </div>
           </div>
+          ${total > 0 && answered === total ? `
+            <div class="exp-tip" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--success-bg); border-color:var(--success-border); color:var(--success-text);">
+              <span>🎉 Bạn đã làm xong toàn bộ <strong>${total}/${total} câu cuối kì</strong> của Chương ${uiState.finalByChapterId} (Đúng ${total - wrong}/${total}).</span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${wrong > 0 ? `<button class="btn btn-gold btn-sm" id="fbcBannerRetryWrongBtn">🎯 Làm lại ${wrong} câu sai</button>` : ""}
+                <button class="btn btn-primary btn-sm" id="fbcBannerResetAllBtn">🔄 Làm lại cả chương từ đầu</button>
+              </div>
+            </div>
+          ` : ""}
         `;
 
         const list = chPool.filter((q) => {
@@ -3235,22 +3330,53 @@
           return true;
         });
 
-        if (!list.length) {
-          container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">🗂</div><h3>Chưa có câu hỏi cuối kì nào trong chương/bộ lọc này</h3></div></div>`;
+        const bindFbcActions = () => {
           document.getElementById("finalByChSelect").addEventListener("change", (e) => { uiState.finalByChapterId = Number(e.target.value); uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); });
           container.querySelectorAll("[data-fbc-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalByChapterFilter = b.dataset.fbcFilter; uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); }));
-          const fbcRetryEmpty = document.getElementById("fbcRetryAllWrongBtn");
-          if (fbcRetryEmpty) fbcRetryEmpty.addEventListener("click", () => startWrongQuestionsDrill(chPool.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai cuối kì · Chương " + uiState.finalByChapterId, returnView: "final", returnLabel: "← Quay lại Luyện cuối kì theo chương", syncBankAnswer: true }));
+          const triggerRetryWrong = () => startWrongQuestionsDrill(chPool.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai cuối kì · Chương " + uiState.finalByChapterId, returnView: "final", returnLabel: "← Quay lại Luyện cuối kì theo chương", syncBankAnswer: true });
+          const triggerResetChapter = () => {
+            openModal({
+              title: "Làm lại cả Chương " + uiState.finalByChapterId + " (kho Cuối kì)?",
+              body: "Hệ thống sẽ xóa trạng thái đã làm của " + answered + " câu cuối kì thuộc Chương " + uiState.finalByChapterId + " để bạn làm lại từ đầu.\nLịch sử nộp đề thi, câu đánh dấu và các chương khác vẫn được giữ nguyên.",
+              actions: [
+                { label: "Hủy", className: "btn-outline" },
+                { label: "🔄 Làm lại từ đầu", className: "btn-primary", onClick: () => {
+                  chPool.forEach((q) => { delete progress.finalAnswers[q.id]; });
+                  uiState.finalByChapterFilter = "all";
+                  uiState.finalByChapterIndex = 0;
+                  uiState.finalByChapterMultiSel = [];
+                  saveProgressNow(false);
+                  render();
+                  showToast("Đã đặt lại toàn bộ câu cuối kì Chương " + uiState.finalByChapterId + " để làm lại từ đầu.");
+                } }
+              ]
+            });
+          };
+          const fbcRetryAll = document.getElementById("fbcRetryAllWrongBtn");
+          if (fbcRetryAll) fbcRetryAll.addEventListener("click", triggerRetryWrong);
+          const fbcBannerWrong = document.getElementById("fbcBannerRetryWrongBtn");
+          if (fbcBannerWrong) fbcBannerWrong.addEventListener("click", triggerRetryWrong);
+          const fbcResetAll = document.getElementById("fbcResetAllBtn");
+          if (fbcResetAll) fbcResetAll.addEventListener("click", triggerResetChapter);
+          const fbcBannerReset = document.getElementById("fbcBannerResetAllBtn");
+          if (fbcBannerReset) fbcBannerReset.addEventListener("click", triggerResetChapter);
+        };
+
+        if (!list.length) {
+          const emptyMsg = (uiState.finalByChapterFilter === "unanswered" && total > 0 && answered === total)
+            ? "Bạn đã hoàn thành toàn bộ " + total + " câu cuối kì của Chương " + uiState.finalByChapterId + "!"
+            : "Chưa có câu hỏi cuối kì nào trong chương/bộ lọc này";
+          container.innerHTML = `<div class="quiz-card">${filterPills}<div class="card placeholder-box"><div class="placeholder-icon">${answered === total && total > 0 ? "🎉" : "🗂"}</div><h3>${emptyMsg}</h3><div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;"><button class="btn btn-outline" id="fbcResetFilterBtn">Xem tất cả câu</button>${answered > 0 ? `<button class="btn btn-primary" id="fbcEmptyResetAllBtn">🔄 Làm lại cả chương từ đầu</button>` : ""}</div></div></div>`;
+          bindFbcActions();
+          document.getElementById("fbcResetFilterBtn").addEventListener("click", () => { uiState.finalByChapterFilter = "all"; uiState.finalByChapterIndex = 0; render(); });
+          const emptyResetBtn = document.getElementById("fbcEmptyResetAllBtn");
+          if (emptyResetBtn) emptyResetBtn.addEventListener("click", () => document.getElementById("fbcResetAllBtn")?.click());
           return;
         }
 
         if (uiState.finalByChapterIndex >= list.length) uiState.finalByChapterIndex = Math.max(0, list.length - 1);
         renderSingleFinalPracticeCard(container, filterPills, list, uiState.finalByChapterIndex, "by-chapter");
-
-        document.getElementById("finalByChSelect").addEventListener("change", (e) => { uiState.finalByChapterId = Number(e.target.value); uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); });
-        container.querySelectorAll("[data-fbc-filter]").forEach((b) => b.addEventListener("click", () => { uiState.finalByChapterFilter = b.dataset.fbcFilter; uiState.finalByChapterIndex = 0; uiState.finalByChapterMultiSel = []; render(); }));
-        const fbcRetryAll = document.getElementById("fbcRetryAllWrongBtn");
-        if (fbcRetryAll) fbcRetryAll.addEventListener("click", () => startWrongQuestionsDrill(chPool.filter((q) => progress.finalAnswers[q.id] && !progress.finalAnswers[q.id].isCorrect).map((q) => q.id), { title: "Làm lại câu sai cuối kì · Chương " + uiState.finalByChapterId, returnView: "final", returnLabel: "← Quay lại Luyện cuối kì theo chương", syncBankAnswer: true }));
+        bindFbcActions();
       }
 
       function renderSingleFinalPracticeCard(container, headerHtml, list, curIdx, modeKey) {

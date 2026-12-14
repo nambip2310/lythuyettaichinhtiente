@@ -23,7 +23,7 @@
   <script src="data-ch7.js"></script>
   <script src="data-ch8.js"></script>
   <script src="data-ch9.js"></script>
-  <!-- Dữ liệu 10 Đề thi cuối kì (Đề 11 – Đề 20, kho final tách biệt hoàn toàn) -->
+  <!-- Dữ liệu 11 Đề thi cuối kì (Đề 11 – Đề 21, kho final tách biệt hoàn toàn) -->
   <script src="data-final-d01.js"></script>
   <script src="data-final-d02.js"></script>
   <script src="data-final-d03.js"></script>
@@ -34,6 +34,7 @@
   <script src="data-final-d08.js"></script>
   <script src="data-final-d09.js"></script>
   <script src="data-final-d10.js"></script>
+  <script src="data-final-d11.js"></script>
 
   <style>
     /* =========================================================
@@ -839,8 +840,8 @@
         return { id: meta.id, name: meta.name, note: "Chưa nạp dữ liệu cho chương này.", keywords: [], theory: [], flashcards: [], questions: [] };
       });
 
-      // Kho Đề thi cuối kì (10 đề: Đề 11 – Đề 20, bank: "final", TÁCH BIỆT HOÀN TOÀN với CHAPTERS)
-      const STANDARD_FINAL_EXAMS = Array.from({ length: 10 }, (_, i) => {
+      // Kho Đề thi cuối kì (11 đề: Đề 11 – Đề 21, bank: "final", TÁCH BIỆT HOÀN TOÀN với CHAPTERS)
+      const STANDARD_FINAL_EXAMS = Array.from({ length: 11 }, (_, i) => {
         const idx = i + 1;
         const pad = String(idx).padStart(2, "0");
         return { id: "d" + pad, key: "DATA_FINAL_D" + pad, examNumber: 10 + idx, title: "Đề cuối kì số " + (10 + idx), durationMinutes: 60 };
@@ -2398,7 +2399,7 @@
               <p>Hệ thống bám sát 100% slide bài giảng, tóm tắt môn học và bộ câu hỏi chuẩn 9 chương. Hỗ trợ Thi thử, Sổ lỗi sai thông minh, Thống kê và Tìm kiếm nhanh.</p>
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button class="btn btn-gold" id="heroStartFinalBtn">🎓 Đề thi cuối kì (10 đề)</button>
+              <button class="btn btn-gold" id="heroStartFinalBtn">🎓 Đề thi cuối kì (11 đề)</button>
               <button class="btn btn-outline" id="heroStartMockBtn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">📝 Thi thử ngẫu nhiên</button>
               <button class="btn btn-outline" id="heroStartCh1Btn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Ôn Chương 1</button>
               <button class="btn btn-outline" id="heroAllChaptersBtn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Xem cả 9 chương</button>
@@ -2859,12 +2860,12 @@
         root.innerHTML = `
           <div class="section-header">
             <div>
-              <h2 class="section-title">Đề thi cuối kì (10 đề chuẩn: Đề 11 – Đề 20)</h2>
-              <div class="section-subtitle">Kho đề thi cuối kì tách biệt hoàn toàn với kho Ôn theo chương · Đã nạp ${fStats.loadedExamsCount}/10 đề (${fStats.totalQuestions} câu)</div>
+              <h2 class="section-title">Đề thi cuối kì (11 đề chuẩn: Đề 11 – Đề 21)</h2>
+              <div class="section-subtitle">Kho đề thi cuối kì tách biệt hoàn toàn với kho Ôn theo chương · Đã nạp ${fStats.loadedExamsCount}/${FINAL_EXAMS.length} đề (${fStats.totalQuestions} câu)</div>
             </div>
           </div>
           <div class="mode-tabs" role="tablist">
-            <button class="mode-tab ${uiState.finalTab === "list" ? "active" : ""}" data-final-tab="list">📋 Danh sách 10 đề</button>
+            <button class="mode-tab ${uiState.finalTab === "list" ? "active" : ""}" data-final-tab="list">📋 Danh sách ${FINAL_EXAMS.length} đề</button>
             <button class="mode-tab ${uiState.finalTab === "exam" ? "active" : ""}" data-final-tab="exam">⏱ Phòng thi${progress.activeFinalExam ? " ●" : ""}</button>
             <button class="mode-tab ${uiState.finalTab === "practice" ? "active" : ""}" data-final-tab="practice">📖 Luyện từng đề</button>
             <button class="mode-tab ${uiState.finalTab === "by-chapter" ? "active" : ""}" data-final-tab="by-chapter">🗂 Luyện câu cuối kì theo chương</button>
@@ -2998,8 +2999,8 @@
             <div class="card placeholder-box">
               <div class="placeholder-icon">🎓</div>
               <h3>Chưa có Đề thi cuối kì nào đang làm</h3>
-              <p class="section-subtitle" style="margin:8px 0 16px;">Hãy chọn một đề trong danh sách 10 đề để bắt đầu mô phỏng thi thật (40 câu · 60 phút).</p>
-              <button class="btn btn-primary" id="finalGoListBtn">← Về Danh sách 10 đề</button>
+              <p class="section-subtitle" style="margin:8px 0 16px;">Hãy chọn một đề trong danh sách ${FINAL_EXAMS.length} đề để bắt đầu mô phỏng thi thật (40 câu · 60 phút).</p>
+              <button class="btn btn-primary" id="finalGoListBtn">← Về Danh sách ${FINAL_EXAMS.length} đề</button>
             </div>
           `;
           document.getElementById("finalGoListBtn").addEventListener("click", () => { uiState.finalTab = "list"; render(); });
@@ -4229,7 +4230,7 @@
           <div class="section-header">
             <div>
               <h3 class="section-title">🎓 Thống kê riêng: Kho Đề thi cuối kì</h3>
-              <div class="section-subtitle">Số liệu tách biệt hoàn toàn với kho Ôn theo chương (${fStats.loadedExamsCount}/10 đề đã nạp · ${fStats.totalQuestions} câu)</div>
+              <div class="section-subtitle">Số liệu tách biệt hoàn toàn với kho Ôn theo chương (${fStats.loadedExamsCount}/${FINAL_EXAMS.length} đề đã nạp · ${fStats.totalQuestions} câu)</div>
             </div>
           </div>
           <section class="kpi-grid">
@@ -4250,8 +4251,8 @@
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Trạng thái nạp đề</div>
-              <div class="kpi-value">${fStats.loadedExamsCount} / 10 đề</div>
-              <div class="kpi-sub">Đề 11 – Đề 20</div>
+              <div class="kpi-value">${fStats.loadedExamsCount} / ${FINAL_EXAMS.length} đề</div>
+              <div class="kpi-sub">Đề 11 – Đề 21</div>
             </div>
           </section>
           <div class="charts-two-col">
